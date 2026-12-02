@@ -30,8 +30,14 @@ export interface StaffOptions {
   tags: StaffTerm[];
   brands: StaffTerm[];
   availability: {
-    readyStock: number | null;
+    readyOrder: number | null;
     preOrder: number | null;
+  };
+  /** Product types the dashboard may create. */
+  productTypes: { value: string; label: string }[];
+  catalog: {
+    setSizes: number[];
+    maxPdfMb: number;
   };
   stock: {
     manageStock: boolean;
@@ -98,14 +104,30 @@ function normalizeOptions(raw: unknown): StaffOptions {
   const stock = isRecord(data.stock) ? data.stock : {};
   const currency = isRecord(data.currency) ? data.currency : {};
   const limits = isRecord(data.limits) ? data.limits : {};
+  const catalog = isRecord(data.catalog) ? data.catalog : {};
 
   return {
     categories: normalizeTerms(data.categories),
     tags: normalizeTerms(data.tags),
     brands: normalizeTerms(data.brands),
     availability: {
-      readyStock: asNullableNumber(availability['ready-stock']),
-      preOrder: asNullableNumber(availability['pre-order']),
+      readyOrder: asNullableNumber(
+        isRecord(availability['ready-order']) ? availability['ready-order'].id : null,
+      ),
+      preOrder: asNullableNumber(
+        isRecord(availability['pre-order']) ? availability['pre-order'].id : null,
+      ),
+    },
+    productTypes: Array.isArray(data.product_types)
+      ? data.product_types
+          .filter(isRecord)
+          .map((type) => ({ value: asString(type.value), label: asString(type.label) }))
+      : [],
+    catalog: {
+      setSizes: Array.isArray(catalog.set_sizes)
+        ? catalog.set_sizes.filter((size): size is number => typeof size === 'number')
+        : [6, 10, 12],
+      maxPdfMb: asNumber(catalog.max_pdf_mb, 50),
     },
     stock: { manageStock: asBoolean(stock.manage_stock) },
     currency: {
@@ -191,6 +213,13 @@ export interface StaffProduct {
   manageStock: boolean;
   backorders: string;
   availability: string;
+  /** `simple` or `catalog`; a variable product is edited in wp-admin. */
+  productType: string;
+  setSize: number | null;
+  moq: number | null;
+  catalogPdfId: number;
+  /** Whether WooCommerce will let this product into the cart at all. */
+  purchasable: boolean;
   categories: StaffTerm[];
   brands: StaffTerm[];
   tags: StaffTerm[];
@@ -227,6 +256,10 @@ export interface StaffProductPayload {
   brand_ids: number[];
   tag_ids: number[];
   availability: string;
+  product_type: string;
+  set_size: number | null;
+  moq: number | null;
+  catalog_pdf_id: number;
   image_id: number;
   gallery_ids: number[];
   status: 'draft' | 'publish';
@@ -268,6 +301,11 @@ function normalizeStaffProduct(raw: unknown): StaffProduct {
     manageStock: asBoolean(product.manage_stock),
     backorders: asString(product.backorders, 'no'),
     availability: asString(product.availability),
+    productType: asString(product.product_type, 'simple'),
+    setSize: asNullableNumber(product.set_size),
+    moq: asNullableNumber(product.moq),
+    catalogPdfId: asNumber(product.catalog_pdf_id),
+    purchasable: asBoolean(product.purchasable, true),
     categories: normalizeTerms(product.categories),
     brands: normalizeTerms(product.brands),
     tags: normalizeTerms(product.tags),
@@ -315,11 +353,12 @@ async function readJson(res: Response): Promise<unknown> {
 }
 
 /** Upload one product image. Resolves with the attachment the product will reference. */
-export async function uploadStaffImage(file: File, alt = ''): Promise<StaffImage> {
+export async function uploadStaffImage(file: File, alt = '', purpose: 'image' | 'pdf' = 'image'): Promise<StaffImage> {
   const form = new FormData();
   form.append('file', file);
 
   if (alt) form.append('alt', alt);
+  if (purpose !== 'image') form.append('purpose', purpose);
 
   // No Content-Type: the browser adds the multipart boundary.
   const res = await fetch('/api/staff/media', {

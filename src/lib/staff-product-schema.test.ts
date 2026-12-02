@@ -19,6 +19,10 @@ const copy = {
   imageRequired: 'image',
   galleryLimit: 'gallery',
   quantityInvalid: 'quantity',
+  setSizeRequired: 'setSize',
+  moqInvalid: 'moq',
+  priceRequiredForCatalog: 'price',
+  pdfInvalid: 'pdf',
 };
 
 const schema = buildStaffProductSchema(copy);
@@ -38,7 +42,11 @@ function values(overrides: Partial<StaffProductFormValues> = {}): StaffProductFo
     stockStatus: 'instock',
     categoryIds: [18],
     brandIds: [],
-    availability: 'ready-stock',
+    availability: 'ready-order',
+    productType: 'simple',
+    setSize: '',
+    moq: '',
+    catalogPdfId: 0,
     imageId: 101,
     galleryIds: [],
     status: 'draft',
@@ -171,5 +179,61 @@ describe('staff product schema', () => {
 
   it('suggests nothing for a name with no latin characters', () => {
     expect(skuFromName('পাঞ্জাবি')).toBe('');
+  });
+});
+
+describe('catalog rules', () => {
+  it('requires a set size for a catalog', () => {
+    expect(issuePaths(values({ productType: 'catalog' }))).toContain('setSize');
+  });
+
+  it('accepts a catalog with one of the sold sizes', () => {
+    expect(schema.safeParse(values({ productType: 'catalog', setSize: '12' })).success).toBe(true);
+  });
+
+  it('rejects a set size the shop does not sell', () => {
+    expect(issuePaths(values({ productType: 'catalog', setSize: '7' }))).toContain('setSize');
+  });
+
+  it('rejects a minimum order below one set', () => {
+    expect(issuePaths(values({ productType: 'catalog', setSize: '10', moq: '0' }))).toContain('moq');
+  });
+
+  it('lets a pre-order catalog have no price at all', () => {
+    const result = schema.safeParse(
+      values({
+        productType: 'catalog',
+        setSize: '12',
+        availability: 'pre-order',
+        regularPrice: '',
+        sellPrice: '',
+        resellPrice: '',
+        pkrPrice: '',
+      }),
+    );
+
+    expect(result.success).toBe(true);
+  });
+
+  it('still refuses a priceless ready catalog', () => {
+    expect(
+      issuePaths(values({ productType: 'catalog', setSize: '12', regularPrice: '' })),
+    ).toContain('regularPrice');
+  });
+
+  it('sends the catalog fields only for a catalog', () => {
+    const payload = toStaffProductPayload(
+      values({ productType: 'catalog', setSize: '12', moq: '2', catalogPdfId: 55 }),
+    );
+
+    expect(payload.product_type).toBe('catalog');
+    expect(payload.set_size).toBe(12);
+    expect(payload.moq).toBe(2);
+    expect(payload.catalog_pdf_id).toBe(55);
+
+    const simple = toStaffProductPayload(values());
+    expect(simple.set_size).toBeNull();
+    expect(simple.moq).toBeNull();
+    expect(simple.catalog_pdf_id).toBe(0);
   });
 });

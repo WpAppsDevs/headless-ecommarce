@@ -198,8 +198,8 @@ export function ProductList({ initialStatus = 'publish' }: { initialStatus?: Sta
                   <span>
                     {product.availability === 'pre-order'
                       ? form.preOrder
-                      : product.availability === 'ready-stock'
-                        ? form.readyStock
+                      : product.availability === 'ready-order'
+                        ? form.readyOrder
                         : copy.noAvailability}
                   </span>
                   <span aria-hidden="true">·</span>

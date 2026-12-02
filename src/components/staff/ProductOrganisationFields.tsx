@@ -14,31 +14,63 @@ interface ProductOrganisationFieldsProps {
 }
 
 /**
- * Availability, categories and brand.
+ * Product type, availability, categories and brand.
  *
- * Availability is the first choice because the storefront behaves differently
- * for each: a Ready Stock product leaves the collection when it sells out, while
- * a Pre-Order stays buyable. It is a choice, not a tag the staff member picks
- * from a list.
+ * The type comes first because it decides what the rest of the form means: a
+ * catalog sells in sets, so its stock and price are per set. Availability then
+ * decides whether stock is tracked at all — a Ready Order product leaves the
+ * collection when it sells out, while a Pre-Order stays buyable.
+ *
+ * Both are choices, not tags the staff member picks from a list.
  */
 export function ProductOrganisationFields({ form, options }: ProductOrganisationFieldsProps) {
   const copy = useDictionary().staff.form;
   const { register, watch, setValue, formState } = form;
   const errors = formState.errors;
   const availability = watch('availability');
+  const productType = watch('productType');
   const categoryIds = watch('categoryIds');
   const brandIds = watch('brandIds');
 
   const toggle = (list: number[], id: number): number[] =>
     list.includes(id) ? list.filter((value) => value !== id) : [...list, id];
 
-  const choices: { key: 'ready-stock' | 'pre-order'; title: string; hint: string }[] = [
-    { key: 'ready-stock', title: copy.readyStock, hint: copy.readyStockHint },
+  const choices: { key: 'ready-order' | 'pre-order'; title: string; hint: string }[] = [
+    { key: 'ready-order', title: copy.readyOrder, hint: copy.readyOrderHint },
     { key: 'pre-order', title: copy.preOrder, hint: copy.preOrderHint },
   ];
 
   return (
     <>
+      <section className={STAFF_SECTION_CLASS}>
+        <h2 className="text-base font-semibold text-brand-text">{copy.productType}</h2>
+        <p className="text-xs text-brand-text-muted">{copy.productTypeHint}</p>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          {options.productTypes.map((type) => (
+            <label
+              key={type.value}
+              className={cn(
+                'cursor-pointer rounded-lg border p-3 text-sm',
+                productType === type.value
+                  ? 'border-brand-accent-strong bg-brand-accent-light'
+                  : 'border-brand-border bg-white',
+              )}
+            >
+              <span className="flex items-center gap-2 font-medium text-brand-text">
+                <input
+                  type="radio"
+                  value={type.value}
+                  className="h-4 w-4"
+                  {...register('productType')}
+                />
+                {type.value === 'catalog' ? copy.typeCatalog : copy.typeSimple}
+              </span>
+            </label>
+          ))}
+        </div>
+      </section>
+
       <section className={STAFF_SECTION_CLASS}>
         <h2 className="text-base font-semibold text-brand-text">{copy.availability}</h2>
         <p className="text-xs text-brand-text-muted">{copy.availabilityHint}</p>
