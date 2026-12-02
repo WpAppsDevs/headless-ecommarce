@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Product } from '@/lib/api/products';
 import { selectReadyOrderPage, shouldShowReadyStockFallback } from '@/lib/ready-stock-page';
-import { product, tag, variation } from '@/lib/__fixtures__/product';
+import { product, variation } from '@/lib/__fixtures__/product';
 
 function readyStock(overrides: Partial<Product> = {}): Product {
   return product({ fulfillment_type: 'ready-order', ...overrides });
