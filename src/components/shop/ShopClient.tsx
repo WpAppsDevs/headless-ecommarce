@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { X, Search, Filter } from 'lucide-react';
+import { X, Filter } from 'lucide-react';
 import type { Product, PaginationMeta } from '@/lib/api/products';
 import type { ProductFilters } from '@/lib/api/filters';
 import { ProductCard } from '@/components/product/ProductCard';
@@ -10,7 +10,9 @@ import { ShopSidebar } from '@/components/shop/ShopSidebar';
 import { ShopTopBar, type SortOrder } from '@/components/shop/ShopTopBar';
 import { ShopPagination } from '@/components/shop/ShopPagination';
 import { ReadyStockEmptyState } from '@/components/shop/ReadyStockEmptyState';
+import { ShopEmptyState } from '@/components/shop/ShopEmptyState';
 import { buildShopFilterHref, buildShopHref, clearShopFilters } from '@/lib/navigation';
+import { shopGridClass } from '@/lib/shop-grid';
 import { useDictionary } from '@/i18n/LocaleProvider';
 
 interface ShopClientProps {
@@ -27,35 +29,6 @@ interface ShopClientProps {
   serverPage: number;
   filters: ProductFilters;
   showReadyStockFallback: boolean;
-}
-
-function gridColsClass(cols: 2 | 3 | 4) {
-  if (cols === 2) return 'grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6';
-  if (cols === 3) return 'grid grid-cols-2 sm:grid-cols-3 gap-4 lg:gap-6';
-  return 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-6';
-}
-
-function EmptyState({ onClear }: { onClear: () => void }) {
-  const copy = useDictionary().shop;
-
-  return (
-    <div className="flex flex-col items-center justify-center py-20 text-center">
-      <div className="h-20 w-20 rounded-full bg-brand-card flex items-center justify-center mb-6">
-        <Search className="h-8 w-8 text-brand-accent-strong" />
-      </div>
-      <h3 className="text-lg font-semibold text-brand-text mb-2">{copy.emptyTitle}</h3>
-      <p className="text-sm text-brand-text-muted mb-6 max-w-sm">
-        {copy.emptyBody}
-      </p>
-      <button
-        onClick={onClear}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-accent-strong px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-accent-strong-hover focus-brand"
-      >
-        <X className="h-4 w-4" />
-        {copy.clearFilters}
-      </button>
-    </div>
-  );
 }
 
 export function ShopClient({
@@ -302,10 +275,10 @@ export function ShopClient({
           {showReadyStockFallback ? (
             <ReadyStockEmptyState />
           ) : filteredProducts.length === 0 ? (
-            <EmptyState onClear={handleClearFilters} />
+            <ShopEmptyState onClear={handleClearFilters} />
           ) : (
             <>
-              <div className={gridColsClass(viewCols)}>
+              <div className={shopGridClass(viewCols)}>
                 {filteredProducts.map((p, i) => (
                   <ProductCard key={p.id} product={p} priority={i === 0} />
                 ))}

@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { useCartStore } from '@/stores/cartStore';
 import { WishlistButton } from '@/components/wishlist/WishlistButton';
 import { AvailabilityBadge } from '@/components/product/AvailabilityBadge';
+import { ProductRating } from '@/components/product/ProductRating';
 import type { Product } from '@/lib/api/products';
 import {
   getProductBadge,
@@ -27,50 +28,6 @@ import { interpolate } from '@/i18n/interpolate';
 // keep its fill in step with --brand-card. The card itself sets bg-brand-card.
 const PLACEHOLDER =
   'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22500%22%3E%3Crect width=%22400%22 height=%22500%22 fill=%22%23F2F2EE%22/%3E%3C/svg%3E';
-
-// ── Star Rating ──────────────────────────────────────────────────────────────
-function StarRating({
-  score = 4.5,
-  count = 0,
-  label,
-}: {
-  score?: number;
-  count?: number;
-  label: string;
-}) {
-  const full = Math.floor(score);
-  const half = score % 1 >= 0.5;
-  return (
-    <div className="flex items-center gap-1" aria-label={label}>
-      <div className="flex items-center gap-0.5">
-        {Array.from({ length: 5 }).map((_, i) => {
-          const filled = i < full;
-          const halfFilled = i === full && half;
-          return (
-            <svg key={i} viewBox="0 0 20 20" className="h-3.5 w-3.5" aria-hidden="true">
-              {halfFilled && (
-                <defs>
-                  <linearGradient id={`hstar-${i}`} x1="0" x2="1" y1="0" y2="0">
-                    <stop offset="50%" stopColor="var(--brand-gold-strong)" />
-                    <stop offset="50%" stopColor="#e5e7eb" />
-                  </linearGradient>
-                </defs>
-              )}
-              <path
-                fill={filled ? 'var(--brand-gold-strong)' : halfFilled ? `url(#hstar-${i})` : '#e5e7eb'}
-                d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"
-              />
-            </svg>
-          );
-        })}
-      </div>
-      <span className="text-xs font-semibold text-brand-text">{score}</span>
-      {count > 0 && (
-        <span className="text-xs text-brand-text-muted">({count})</span>
-      )}
-    </div>
-  );
-}
 
 // ── Main Card ────────────────────────────────────────────────────────────────
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
@@ -213,7 +170,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
 
         {/* Rating */}
         {(product.rating_count ?? 0) > 0 && product.average_rating && (
-          <StarRating
+          <ProductRating
             score={parseFloat(product.average_rating)}
             count={product.rating_count}
             label={interpolate(copy.ratingAria, { score: parseFloat(product.average_rating) })}
