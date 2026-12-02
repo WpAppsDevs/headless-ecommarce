@@ -8,7 +8,15 @@ import { useCartStore } from '@/stores/cartStore';
 import { WishlistButton } from '@/components/wishlist/WishlistButton';
 import { AvailabilityBadge } from '@/components/product/AvailabilityBadge';
 import type { Product } from '@/lib/api/products';
-import { getProductBadge, isPurchasable } from '@/lib/product-availability';
+import {
+  getProductBadge,
+  isCatalog,
+  isPriceVisible,
+  isPurchasable,
+  minQuantity,
+  setSize,
+} from '@/lib/product-availability';
+import { whatsappPriceLink } from '@/lib/whatsapp';
 import { CardAction } from '@/components/product/CardAction';
 import { useFormatPrice } from '@/lib/utils/currency';
 import { useDictionary, useLocale } from '@/i18n/LocaleProvider';
@@ -66,7 +74,7 @@ function StarRating({
 
 // ── Main Card ────────────────────────────────────────────────────────────────
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState(minQuantity(product));
   const [adding, setAdding] = useState(false);
   const [activeImg, setActiveImg] = useState(0);
   const addItem = useCartStore((s) => s.addItem);
@@ -85,6 +93,10 @@ export function ProductCard({ product, priority = false }: { product: Product; p
     ? taxonomyLabel(locale, product.categories[0].slug, product.categories[0].name)
     : undefined;
   const displayPrice = isOnSale ? product.sale_price : product.price;
+  const priceVisible = isPriceVisible(product);
+  const pieces = setSize(product);
+  const minimum = minQuantity(product);
+  const whatsappHref = isCatalog(product) && !priceVisible ? whatsappPriceLink(product) : null;
 
   const discount =
     isOnSale && product.regular_price
@@ -94,6 +106,9 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             100,
         )
       : 0;
+
+  // A catalog is bought in sets, so one click adds the minimum, not one unit.
+  const initialQty = minimum;
 
   async function handleAddToCart() {
     if (adding || !purchasable) return;
@@ -205,17 +220,29 @@ export function ProductCard({ product, priority = false }: { product: Product; p
           />
         )}
 
-        {/* Price */}
-        <div className="flex items-baseline gap-2">
-          <span className="text-lg font-bold text-brand-wine sm:text-xl">
-            {fmt(Number(displayPrice))}
-          </span>
-          {isOnSale && product.regular_price && (
-            <span className="text-xs text-brand-text-muted line-through">
-              {fmt(Number(product.regular_price))}
+        {/* Price — or the enquiry, when there is no price to show */}
+        {priceVisible ? (
+          <div className="flex items-baseline gap-2">
+            <span className="text-lg font-bold text-brand-wine sm:text-xl">
+              {fmt(Number(displayPrice))}
             </span>
-          )}
-        </div>
+            {isOnSale && product.regular_price && (
+              <span className="text-xs text-brand-text-muted line-through">
+                {fmt(Number(product.regular_price))}
+              </span>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm font-semibold text-brand-wine">{copy.askPrice}</p>
+        )}
+
+        {/* Catalog sets */}
+        {pieces !== null && (
+          <p className="text-xs text-brand-text-muted">
+            {interpolate(copy.setSize, { count: pieces })}
+            {minimum > 1 && ` · ${interpolate(copy.minimumSets, { count: minimum })}`}
+          </p>
+        )}
 
         {/* Variable: prompt to product page for option selection */}
         {isVariable && purchasable && (
@@ -233,7 +260,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             <div className="flex w-full items-center justify-center overflow-hidden rounded-lg border border-brand-border sm:w-auto">
               <button
                 type="button"
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
+                onClick={() => setQty((q) => Math.max(initialQty, q - 1))}
                 aria-label={copy.decreaseQuantity}
                 className="flex h-10 w-10 items-center justify-center text-brand-text-muted transition-colors hover:bg-brand-card hover:text-brand-text sm:h-9 sm:w-8"
               >
@@ -262,6 +289,8 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             purchasable={purchasable}
             adding={adding}
             onAdd={handleAddToCart}
+            whatsappHref={whatsappHref}
+            productName={product.name}
           />
         </div>
       </div>

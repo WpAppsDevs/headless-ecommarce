@@ -1,14 +1,15 @@
 import type { PaginationMeta, Product, ProductCollectionQuery } from '@/lib/api/products';
-import { isReadyStock, READY_STOCK_TAG } from '@/lib/product-availability';
+import { isReadyStock } from '@/lib/product-availability';
 
 /**
- * Selects one page of the stock-backed Ready Stock collection.
+ * Selects one page of the stock-backed Ready Order collection.
  *
- * The API paginates before the storefront can drop sold-out products, so the
- * collection is fetched in one pass and paginated here. Everything else keeps
- * the server's own pagination.
+ * The API filters by `fulfillment=ready-order` and paginates, but a Ready
+ * Order product can be sold out and still be published, and the collection
+ * should show only what can be bought. So the collection is fetched in one pass
+ * and paginated here. Everything else keeps the server's own pagination.
  */
-export function selectReadyStockPage(
+export function selectReadyOrderPage(
   products: Product[],
   page: number,
   perPage: number,
@@ -41,9 +42,10 @@ export function shouldShowReadyStockFallback({
   query: ProductCollectionQuery;
   productCount: number;
 }): boolean {
-  const { tag, category, search, brand } = query;
+  const { fulfillment, category, search, brand } = query;
+
   return (
-    tag === READY_STOCK_TAG &&
+    fulfillment === 'ready-order' &&
     !category &&
     !search &&
     !brand &&

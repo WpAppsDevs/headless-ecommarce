@@ -70,12 +70,12 @@ export async function HeroSlider({
       headline: copy.modes.readyStock.headline,
       body: copy.modes.readyStock.body,
       primary: {
-        href: '/products?tag=ready-stock',
+        href: '/products?fulfillment=ready-order',
         label: copy.modes.readyStock.primary,
         Icon: ShoppingBag,
       },
       secondary: {
-        href: '/products?tag=pre-order',
+        href: '/products?fulfillment=pre-order',
         label: copy.modes.readyStock.secondary,
         Icon: Clock,
       },
@@ -84,7 +84,7 @@ export async function HeroSlider({
       headline: copy.modes.preOrder.headline,
       body: interpolate(copy.modes.preOrder.body, { window: preOrderWindow }),
       primary: {
-        href: '/products?tag=pre-order',
+        href: '/products?fulfillment=pre-order',
         label: copy.modes.preOrder.primary,
         Icon: Clock,
       },

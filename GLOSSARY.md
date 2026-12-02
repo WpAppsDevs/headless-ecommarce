@@ -52,14 +52,29 @@ Terms used across this storefront, the WordPress wrapper API, and the docs in `d
 
 **Purchasable variation** — a variation a customer can add to the cart right now.
 
-**Ready Stock** — a merchandising collection of products tagged `ready-stock` that have at least one purchasable variation. A product that sells out leaves the collection but stays in the general catalog.
+**Fulfilment type** — the one answer a product carries about how it is bought: `ready-order` or `pre-order`. It is a `fulfillment_type` taxonomy term the plugin stores, and the API sends it on every product. It replaced the two availability tags in 1.9.0.
+_Avoid_: Availability tag, stock mode
+
+**Ready Order** — the stock-backed fulfilment type. Stock is tracked, backorders are off, and a product at zero stock reads out of stock. The Ready Stock collection is the Ready Order products that still have something purchasable.
+_Avoid_: Ready Stock (the collection), in stock, available now
+
+**Ready Stock** — the merchandising collection of Ready Order products with at least one purchasable variation. A product that sells out leaves the collection but stays in the general catalog.
 _Avoid_: In stock, available now
 
-**Pre-Order** — a purchase mode for products tagged `pre-order`, bought before the 15–25 day import window. The window is `PRE_ORDER_WINDOW_DAYS` in `src/lib/delivery.ts`; every surface that quotes it renders those numbers, and 15–25 is final.
-_Avoid_: Backorder (unless the API field literally says `onbackorder`), pre-sale
+**Pre-Order** — the fulfilment type for a product bought before the 15–25 day import window. Stock is not tracked and the product is always buyable, except an unpriced catalog. The window is `PRE_ORDER_WINDOW_DAYS` in `src/lib/delivery.ts`; every surface that quotes it renders those numbers, and 15–25 is final.
+_Avoid_: Backorder (unless the API field literally says `onbackorder`), pre-sale, pre-order tag
 
 **Sold out** — a product with no purchasable variation right now. It is not Ready Stock, but it stays visible in the general catalog with a sold-out state and its product page stays reachable.
 _Avoid_: Unavailable
+
+**Catalog product** — a WooCommerce product of type `catalog`, sold in **sets**: one stock unit is one set of `set_size` pieces (6, 10 or 12), and the price is the set's. It carries a minimum order quantity (`moq`) and may carry a downloadable PDF. It can be Ready Order or Pre-Order; an unpriced Pre-Order catalog has `price_visible: false` and shows the WhatsApp enquiry instead of a cart button.
+_Avoid_: Wholesale, line sheet
+
+**Catalog PDF** — the downloadable file a catalog product carries, sent as `catalog_pdf: { url, filename, size_bytes }`. Public: no login.
+
+**Price visible** — the API flag that says whether a figure exists. `false` means `price` is `null`, and a surface must show the enquiry rather than a formatted zero.
+
+**Set size** — how many pieces one catalog set holds. **MOQ** — the minimum number of sets a customer may order; the cart refuses less and the quantity input starts there.
 
 **Catalog** — the B2B line sheet or product list used for wholesale buying. It is not a storefront product collection.
 _Avoid_: Wholesale

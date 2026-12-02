@@ -6,9 +6,9 @@ import type { NavLink } from '@/lib/api/menus';
 
 const links: NavLink[] = [
   { href: '/', label: 'HOME', target: '_self' },
-  { href: '/products?tag=ready-stock', label: 'READY STOCK', target: '_self' },
-  { href: '/products?tag=pre-order', label: 'PRE-ORDER', target: '_self' },
-  { href: '/products?tag=catalog', label: 'CATALOG / WHOLESALE', target: '_self' },
+  { href: '/products?fulfillment=ready-order', label: 'READY STOCK', target: '_self' },
+  { href: '/products?fulfillment=pre-order', label: 'PRE-ORDER', target: '_self' },
+  { href: '/products?type=catalog', label: 'CATALOG / WHOLESALE', target: '_self' },
   { href: '/contact', label: 'CONTACT', target: '_self' },
 ];
 
@@ -21,9 +21,9 @@ describe('localizeNavLinks', () => {
     const translated = localizeNavLinks(links, bn);
 
     expect(labelFor(translated, '/')).toBe('হোম');
-    expect(labelFor(translated, '/products?tag=ready-stock')).toBe('রেডি স্টক');
-    expect(labelFor(translated, '/products?tag=pre-order')).toBe('প্রি-অর্ডার');
-    expect(labelFor(translated, '/products?tag=catalog')).toBe('ক্যাটালগ / হোলসেল');
+    expect(labelFor(translated, '/products?fulfillment=ready-order')).toBe('রেডি স্টক');
+    expect(labelFor(translated, '/products?fulfillment=pre-order')).toBe('প্রি-অর্ডার');
+    expect(labelFor(translated, '/products?type=catalog')).toBe('ক্যাটালগ / হোলসেল');
   });
 
   it('keeps a destination with no translated page on its own label', () => {

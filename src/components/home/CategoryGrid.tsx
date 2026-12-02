@@ -15,14 +15,14 @@ const PURCHASE_TYPES = [
   {
     key: 'readyStock',
     icon: ShoppingBag,
-    href: '/products?tag=ready-stock',
+    href: '/products?fulfillment=ready-order',
     image: '/images/category-grid/ready-stock.jpg',
     window: 'readyStock',
   },
   {
     key: 'preOrder',
     icon: Boxes,
-    href: '/products?tag=pre-order',
+    href: '/products?fulfillment=pre-order',
     image: '/images/category-grid/pre-order.jpg',
     window: 'preOrder',
   },

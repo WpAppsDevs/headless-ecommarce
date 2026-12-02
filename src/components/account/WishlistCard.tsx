@@ -39,7 +39,7 @@ export function WishlistCard({ product, onRemove }: WishlistCardProps) {
   const [adding, setAdding] = useState(false);
 
   const onSale = product.on_sale && product.sale_price && product.sale_price !== product.regular_price;
-  const displayPrice = onSale ? product.sale_price : product.price;
+  const displayPrice = (onSale ? product.sale_price : product.price) ?? '';
   const purchasable = isPurchasable(product);
   const badge = getProductBadge(product);
   const href = `/products/${product.slug}`;

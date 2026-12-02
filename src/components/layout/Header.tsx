@@ -34,8 +34,8 @@ const HEADER_ICON_CLASS =
 
 const STATIC_NAV_LINKS: NavLink[] = [
   { href: '/', label: 'HOME', target: '_self' },
-  { href: '/products?tag=ready-stock', label: 'READY STOCK', target: '_self' },
-  { href: '/products?tag=pre-order', label: 'PRE-ORDER', target: '_self' },
+  { href: '/products?fulfillment=ready-order', label: 'READY STOCK', target: '_self' },
+  { href: '/products?fulfillment=pre-order', label: 'PRE-ORDER', target: '_self' },
   { href: '/products?tag=catalog', label: 'CATALOG / WHOLESALE', target: '_self' },
   { href: '/contact', label: 'CONTACT', target: '_self' },
 ];

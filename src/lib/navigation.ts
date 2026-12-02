@@ -9,6 +9,8 @@ const SHOP_FILTER_KEYS = [
   'tag',
   'brand',
   'search',
+  'fulfillment',
+  'type',
   'price',
   'color',
   'colour',
@@ -51,7 +53,12 @@ export function isNavLinkActive(
 
   // A plain /products link is All Products, not a collection or a product.
   if (hrefPath === '/products') {
-    return currentPath === '/products' && !search.has('tag');
+    return (
+      currentPath === '/products' &&
+      !search.has('tag') &&
+      !search.has('fulfillment') &&
+      !search.has('type')
+    );
   }
 
   return currentPath === hrefPath || currentPath.startsWith(`${hrefPath}/`);
@@ -75,6 +82,10 @@ export interface ShopFilterHref {
   tag?: string | null;
   brand?: string | null;
   search?: string | null;
+  /** `ready-order` or `pre-order` */
+  fulfillment?: string | null;
+  /** `simple`, `variable` or `catalog` */
+  productType?: string | null;
 }
 
 /** Builds a shop URL from the filters a collection control can change. */
@@ -85,5 +96,7 @@ export function buildShopFilterHref(filters: ShopFilterHref = {}): string {
   if (filters.tag) query.set('tag', filters.tag);
   if (filters.brand) query.set('brand', filters.brand);
   if (filters.search) query.set('search', filters.search);
+  if (filters.fulfillment) query.set('fulfillment', filters.fulfillment);
+  if (filters.productType) query.set('type', filters.productType);
   return buildShopHref(query);
 }

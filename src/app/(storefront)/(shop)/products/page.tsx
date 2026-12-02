@@ -1,10 +1,10 @@
+import { redirect } from 'next/navigation';
 import { getAllProducts, getProducts } from '@/lib/api/products';
 import { getProductFilters } from '@/lib/api/filters';
 import { ShopClient } from '@/components/shop/ShopClient';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { BreadcrumbItem } from '@/components/ui/PageHeader';
-import { selectReadyStockPage, shouldShowReadyStockFallback } from '@/lib/ready-stock-page';
-import { READY_STOCK_TAG } from '@/lib/product-availability';
+import { selectReadyOrderPage, shouldShowReadyStockFallback } from '@/lib/ready-stock-page';
 import { getDictionary } from '@/i18n/get-dictionary';
 import { getLocale } from '@/i18n/server';
 
@@ -13,8 +13,25 @@ export const revalidate = 60;
 const PAGE_SIZE = 9;
 
 interface PageProps {
-  searchParams: Promise<{ page?: string; category?: string; search?: string; tag?: string; brand?: string }>;
+  searchParams: Promise<{
+    page?: string;
+    category?: string;
+    search?: string;
+    tag?: string;
+    brand?: string;
+    fulfillment?: string;
+    type?: string;
+  }>;
 }
+
+/**
+ * The availability answer moved from a product tag to `fulfillment_type`, so a
+ * bookmarked `?tag=ready-stock` link still has to land on the right page.
+ */
+const LEGACY_TAG_QUERIES: Record<string, string> = {
+  'ready-stock': 'ready-order',
+  'pre-order': 'pre-order',
+};
 
 export default async function ProductsPage({ searchParams }: PageProps) {
   const params = await searchParams;
@@ -23,15 +40,41 @@ export default async function ProductsPage({ searchParams }: PageProps) {
   const search = params.search?.trim() || undefined;
   const tag = params.tag?.trim() || undefined;
   const brand = params.brand?.trim() || undefined;
+  const fulfillment = params.fulfillment?.trim() || undefined;
+  const productType = params.type?.trim() || undefined;
 
-  // The Ready Stock collection drops sold-out products after the API has
-  // paginated, so fetch the tagged set in one pass and paginate it here.
-  const isReadyStockCollection = tag === READY_STOCK_TAG;
-  const productRequest = isReadyStockCollection
-    ? getAllProducts({ category, search, tag, brand }).then((products) =>
-        selectReadyStockPage(products, page, PAGE_SIZE),
+  // One release of tolerance for links built before 1.9.0. A free tag with the
+  // same name keeps working through the normal `tag` parameter.
+  if (tag && LEGACY_TAG_QUERIES[tag]) {
+    const next = new URLSearchParams({ fulfillment: LEGACY_TAG_QUERIES[tag] });
+
+    if (page > 1) next.set('page', String(page));
+    if (category) next.set('category', category);
+    if (search) next.set('search', search);
+    if (brand) next.set('brand', brand);
+    if (productType) next.set('type', productType);
+
+    redirect(`/products?${next.toString()}`);
+  }
+
+  // A Ready Order product can be sold out and still published, so the
+  // collection is fetched in one pass and paginated here after dropping those.
+  const isReadyOrderCollection = fulfillment === 'ready-order';
+
+  const productRequest = isReadyOrderCollection
+    ? getAllProducts({ category, search, tag, brand, fulfillment, productType }).then((products) =>
+        selectReadyOrderPage(products, page, PAGE_SIZE),
       )
-    : getProducts({ page, per_page: PAGE_SIZE, category, search, tag, brand });
+    : getProducts({
+        page,
+        per_page: PAGE_SIZE,
+        category,
+        search,
+        tag,
+        brand,
+        fulfillment,
+        productType,
+      });
 
   const [result, filters] = await Promise.all([
     productRequest.catch(
@@ -48,7 +91,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
 
   const { items, meta } = result;
   const showReadyStockFallback = shouldShowReadyStockFallback({
-    query: { tag, category, search, brand },
+    query: { fulfillment, category, search, brand },
     productCount: items.length,
   });
 
@@ -75,6 +118,8 @@ export default async function ProductsPage({ searchParams }: PageProps) {
         initialSearch={search}
         initialTag={tag}
         initialBrand={brand}
+        initialFulfillment={fulfillment}
+        initialProductType={productType}
         serverPage={meta.page}
         filters={filters}
         showReadyStockFallback={showReadyStockFallback}

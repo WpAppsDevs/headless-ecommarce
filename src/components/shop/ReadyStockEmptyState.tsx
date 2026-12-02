@@ -19,7 +19,7 @@ export function ReadyStockEmptyState() {
       </p>
       <div className="flex flex-col gap-3 sm:flex-row">
         <Link
-          href="/products?tag=pre-order"
+          href="/products?fulfillment=pre-order"
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-wine px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-accent-strong-hover"
         >
           <Clock className="h-4 w-4" />

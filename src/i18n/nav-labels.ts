@@ -11,6 +11,11 @@ import type { Dictionary } from './get-dictionary';
  */
 const NAV_LABEL_KEYS: Record<string, keyof Dictionary['header']['nav']> = {
   '/': 'home',
+  '/products?fulfillment=ready-order': 'readyStock',
+  '/products?fulfillment=pre-order': 'preOrder',
+  '/products?type=catalog': 'catalog',
+  // The WordPress menu still carries the pre-1.9.0 links; a redirect moves the
+  // visitor, and the label is translated before that happens.
   '/products?tag=ready-stock': 'readyStock',
   '/products?tag=pre-order': 'preOrder',
   '/products?tag=catalog': 'catalog',

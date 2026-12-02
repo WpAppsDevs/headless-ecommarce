@@ -20,6 +20,10 @@ interface ShopClientProps {
   initialSearch?: string;
   initialTag?: string;
   initialBrand?: string;
+  /** `ready-order` or `pre-order` */
+  initialFulfillment?: string;
+  /** `simple`, `variable` or `catalog` */
+  initialProductType?: string;
   serverPage: number;
   filters: ProductFilters;
   showReadyStockFallback: boolean;
@@ -61,6 +65,8 @@ export function ShopClient({
   initialSearch,
   initialTag,
   initialBrand,
+  initialFulfillment,
+  initialProductType,
   serverPage,
   filters,
   showReadyStockFallback,
@@ -77,7 +83,10 @@ export function ShopClient({
 
   const priceRange = useMemo<[number, number]>(() => {
     if (!initialProducts.length) return [0, 9999];
-    const prices = initialProducts.map((p) => parseFloat(p.price) || 0);
+    // A priced-less catalog has no figure to sort or filter by; it sorts last.
+    const prices = initialProducts
+      .map((p) => parseFloat(p.price ?? '') || 0)
+      .filter((price) => price > 0);
     return [Math.floor(Math.min(...prices)), Math.ceil(Math.max(...prices))];
   }, [initialProducts]);
 
@@ -100,8 +109,10 @@ export function ShopClient({
   const filteredProducts = useMemo(() => {
     const effectivePriceRange = activePriceRange ?? priceRange;
     let list = initialProducts.filter((p) => {
-      const price = parseFloat(p.price) || 0;
-      if (price < effectivePriceRange[0] || price > effectivePriceRange[1]) return false;
+      const price = parseFloat(p.price ?? '') || 0;
+      // A product with no price cannot fall outside a price range the shopper
+      // picked; hiding it would make the catalog disappear at random.
+      if (price > 0 && (price < effectivePriceRange[0] || price > effectivePriceRange[1])) return false;
 
       if (selectedColors.length > 0) {
         const colorAttr = (Array.isArray(p.attributes) ? p.attributes : [])
@@ -127,9 +138,13 @@ export function ShopClient({
     });
 
     if (sortOrder === 'price-asc') {
-      list = [...list].sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
+      list = [...list].sort(
+        (a, b) => (parseFloat(a.price ?? '') || 0) - (parseFloat(b.price ?? '') || 0),
+      );
     } else if (sortOrder === 'price-desc') {
-      list = [...list].sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+      list = [...list].sort(
+        (a, b) => (parseFloat(b.price ?? '') || 0) - (parseFloat(a.price ?? '') || 0),
+      );
     } else if (sortOrder === 'latest') {
       list = [...list].sort((a, b) => b.id - a.id);
     }
@@ -141,13 +156,26 @@ export function ShopClient({
     let count = 0;
     if (initialCategory) count += 1;
     if (initialTag) count += 1;
+    if (initialFulfillment) count += 1;
+    if (initialProductType) count += 1;
     if (initialBrand) count += 1;
     if (initialSearch) count += 1;
     if (activePriceRange !== null && (activePriceRange[0] !== priceRange[0] || activePriceRange[1] !== priceRange[1])) count += 1;
     count += selectedColors.length;
     count += selectedSizes.length;
     return count;
-  }, [initialCategory, initialTag, initialBrand, initialSearch, activePriceRange, priceRange, selectedColors, selectedSizes]);
+  }, [
+    initialCategory,
+    initialTag,
+    initialBrand,
+    initialFulfillment,
+    initialProductType,
+    initialSearch,
+    activePriceRange,
+    priceRange,
+    selectedColors,
+    selectedSizes,
+  ]);
 
   function handleClearFilters() {
     setActivePriceRange(null);
@@ -178,6 +206,8 @@ export function ShopClient({
       search: initialSearch,
       tag: initialTag,
       brand: initialBrand,
+      fulfillment: initialFulfillment,
+      productType: initialProductType,
     });
   }
 
@@ -189,6 +219,8 @@ export function ShopClient({
     sizeTerms: filters.sizeTerms,
     selectedCategory: initialCategory ?? '',
     selectedTag: initialTag ?? '',
+    selectedFulfillment: initialFulfillment ?? '',
+    selectedProductType: initialProductType ?? '',
     selectedBrand: initialBrand ?? '',
     priceRange,
     activePriceRange: activePriceRange ?? priceRange,
