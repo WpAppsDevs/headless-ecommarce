@@ -5,6 +5,7 @@ import { ShopClient } from '@/components/shop/ShopClient';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { BreadcrumbItem } from '@/components/ui/PageHeader';
 import { selectReadyOrderPage, shouldShowReadyStockFallback } from '@/lib/ready-stock-page';
+import { legacyTagFulfillment } from '@/lib/legacy-filters';
 import { getDictionary } from '@/i18n/get-dictionary';
 import { getLocale } from '@/i18n/server';
 
@@ -24,14 +25,7 @@ interface PageProps {
   }>;
 }
 
-/**
- * The availability answer moved from a product tag to `fulfillment_type`, so a
- * bookmarked `?tag=ready-stock` link still has to land on the right page.
- */
-const LEGACY_TAG_QUERIES: Record<string, string> = {
-  'ready-stock': 'ready-order',
-  'pre-order': 'pre-order',
-};
+
 
 export default async function ProductsPage({ searchParams }: PageProps) {
   const params = await searchParams;
@@ -43,10 +37,12 @@ export default async function ProductsPage({ searchParams }: PageProps) {
   const fulfillment = params.fulfillment?.trim() || undefined;
   const productType = params.type?.trim() || undefined;
 
-  // One release of tolerance for links built before 1.9.0. A free tag with the
-  // same name keeps working through the normal `tag` parameter.
-  if (tag && LEGACY_TAG_QUERIES[tag]) {
-    const next = new URLSearchParams({ fulfillment: LEGACY_TAG_QUERIES[tag] });
+  // `src/proxy.ts` answers this with a 301 before the page renders. This is the
+  // fallback for a render that bypassed the proxy.
+  const legacyFulfillment = legacyTagFulfillment(tag);
+
+  if (legacyFulfillment) {
+    const next = new URLSearchParams({ fulfillment: legacyFulfillment });
 
     if (page > 1) next.set('page', String(page));
     if (category) next.set('category', category);
