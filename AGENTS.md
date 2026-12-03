@@ -18,7 +18,7 @@ Read `docs/coding-standards.md` before changing code, `docs/design-system.md` be
 
 ### Working style
 
-Run long commands (`npm run build`, `npm run verify:full`) in the background and continue with other work; the harness reports completion, so read the final output once. `npm run verify:fast` (typecheck, lint, unit tests) is the iteration gate; the pre-commit hook runs it when `git config core.hooksPath .githooks` has been set once. `check:routes` boots its own server, so run `npm run build && npm run check:routes` as one command: the build is the expensive half and runs once.
+Run long commands (`npm run build`, `npm run verify:full`) in the background and continue with other work; the harness reports completion, so read the final output once. `npm run verify:fast` (typecheck, lint, unit tests, the five file linters) is the iteration gate and is what the pre-commit hook runs once `git config core.hooksPath .githooks` has been set. `npm run verify` is an alias for it. `check:routes` boots its own server, so run `npm run build && npm run check:routes` as one command: the build is the expensive half and runs once.
 
 The Studio WordPress checkout at `/Users/saifulislam/Studio/development/wp-content/plugins/wpappsdev-headless-wrapper-api` intermittently disappears for a few seconds (the Studio mount re-syncs). A command that fails with "no such file or directory" for that path should be retried once with the absolute path before treating it as missing.
 

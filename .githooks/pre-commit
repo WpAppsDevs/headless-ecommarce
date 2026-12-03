@@ -1,6 +1,11 @@
 #!/bin/sh
-# Fast pre-commit gate: the checks that catch a broken edit in seconds.
-# The full gate (contrast, tokens, copy, UI rules, build) runs in CI.
+# Fast pre-commit gate: everything CI runs except the production build.
+# `verify:fast` is typecheck, lint, unit tests and the five file linters; they
+# take about a second together. `verify:full` adds the build and the route
+# check, which boot a server and belong in CI.
+#
+# The linters used to live only in CI, so a commit passed here and failed
+# there: twice in one session on a file-length rule that no type could see.
 #
 # Enable once per checkout:
 #   git config core.hooksPath .githooks

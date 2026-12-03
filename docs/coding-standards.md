@@ -169,7 +169,7 @@ throw new ApiError('out_of_stock', 'This item is out of stock');
 
 Before calling a change complete:
 
-1. `npm run verify` passes: typecheck, lint, unit tests, the contrast check, the one-export-per-component check, and the untranslated-text/form-method check.
+1. `npm run verify` passes: typecheck, lint, unit tests, the contrast check, the one-export-per-component check, the token check, the untranslated-text/form-method check, and the UI rules (structural limits such as the 300-line file cap). This is exactly what the `verify` CI job runs and what the pre-commit hook runs, so a green commit means a green gate.
 2. `npm run verify:full` passes before committing when the change touches routing, data fetching, dependencies, or user-facing copy. It adds the production build and `npm run check:routes`, which boots the built app and asserts the `<html lang>` and `<title>` of `/`, `/shipping`, `/terms` and `/track-order` in both locales.
 3. Empty, loading, and error states still render.
 4. The change works on a narrow viewport, not only desktop.
