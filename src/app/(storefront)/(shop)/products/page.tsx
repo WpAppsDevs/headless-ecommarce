@@ -4,7 +4,11 @@ import { getProductFilters } from '@/lib/api/filters';
 import { ShopClient } from '@/components/shop/ShopClient';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { BreadcrumbItem } from '@/components/ui/PageHeader';
-import { selectReadyOrderPage, shouldShowReadyStockFallback } from '@/lib/ready-stock-page';
+import {
+  selectPreOrderPage,
+  selectReadyOrderPage,
+  shouldShowReadyStockFallback,
+} from '@/lib/ready-stock-page';
 import { legacyTagFulfillment } from '@/lib/legacy-filters';
 import { getDictionary } from '@/i18n/get-dictionary';
 import { getLocale } from '@/i18n/server';
@@ -53,13 +57,21 @@ export default async function ProductsPage({ searchParams }: PageProps) {
     redirect(`/products?${next.toString()}`);
   }
 
-  // A Ready Order product can be sold out and still published, so the
-  // collection is fetched in one pass and paginated here after dropping those.
-  const isReadyOrderCollection = fulfillment === 'ready-order';
+  // Both availability collections are fetched in one pass and paginated here.
+  //
+  // A Ready Order product can be sold out and still published, so the server
+  // would page over products the storefront is about to drop. And while the
+  // fulfilment migration has not run, every product's `fulfillment_type` is
+  // still null, which the API filter cannot match; the helpers read the legacy
+  // tags then, so the collection stays complete through the transition.
+  const isAvailabilityCollection =
+    fulfillment === 'ready-order' || fulfillment === 'pre-order';
 
-  const productRequest = isReadyOrderCollection
-    ? getAllProducts({ category, search, tag, brand, fulfillment, productType }).then((products) =>
-        selectReadyOrderPage(products, page, PAGE_SIZE),
+  const productRequest = isAvailabilityCollection
+    ? getAllProducts({ category, search, tag, brand, productType }).then((products) =>
+        fulfillment === 'ready-order'
+          ? selectReadyOrderPage(products, page, PAGE_SIZE)
+          : selectPreOrderPage(products, page, PAGE_SIZE),
       )
     : getProducts({
         page,

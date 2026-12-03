@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Product } from '@/lib/api/products';
-import { selectReadyOrderPage, shouldShowReadyStockFallback } from '@/lib/ready-stock-page';
-import { product, variation } from '@/lib/__fixtures__/product';
+import {
+  selectPreOrderPage,
+  selectReadyOrderPage,
+  shouldShowReadyStockFallback,
+} from '@/lib/ready-stock-page';
+import { product, tag, variation } from '@/lib/__fixtures__/product';
 
 function readyStock(overrides: Partial<Product> = {}): Product {
   return product({ fulfillment_type: 'ready-order', ...overrides });
@@ -100,5 +104,24 @@ describe('ready stock empty fallback', () => {
     expect(
       shouldShowReadyStockFallback({ query: { fulfillment: 'ready-order' }, productCount: 1 }),
     ).toBe(false);
+  });
+});
+
+describe('the pre-order collection', () => {
+  it('keeps every pre-order product regardless of stock', () => {
+    const result = selectPreOrderPage(
+      [product({ fulfillment_type: 'pre-order', stock_status: 'outofstock' }), product({ id: 2 })],
+      1,
+      9,
+    );
+
+    expect(result.items).toHaveLength(1);
+    expect(result.meta.total).toBe(1);
+  });
+
+  it('falls back to the legacy tag when the field is still null', () => {
+    const result = selectPreOrderPage([product({ fulfillment_type: null, tags: [tag('pre-order')] })], 1, 9);
+
+    expect(result.items).toHaveLength(1);
   });
 });
