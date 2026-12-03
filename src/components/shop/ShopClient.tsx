@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { X, Search, Filter } from 'lucide-react';
+import { X, Filter } from 'lucide-react';
 import type { Product, PaginationMeta } from '@/lib/api/products';
 import type { ProductFilters } from '@/lib/api/filters';
 import { ProductCard } from '@/components/product/ProductCard';
@@ -10,7 +10,9 @@ import { ShopSidebar } from '@/components/shop/ShopSidebar';
 import { ShopTopBar, type SortOrder } from '@/components/shop/ShopTopBar';
 import { ShopPagination } from '@/components/shop/ShopPagination';
 import { ReadyStockEmptyState } from '@/components/shop/ReadyStockEmptyState';
+import { ShopEmptyState } from '@/components/shop/ShopEmptyState';
 import { buildShopFilterHref, buildShopHref, clearShopFilters } from '@/lib/navigation';
+import { shopGridClass } from '@/lib/shop-grid';
 import { useDictionary } from '@/i18n/LocaleProvider';
 
 interface ShopClientProps {
@@ -20,38 +22,13 @@ interface ShopClientProps {
   initialSearch?: string;
   initialTag?: string;
   initialBrand?: string;
+  /** `ready-order` or `pre-order` */
+  initialFulfillment?: string;
+  /** `simple`, `variable` or `catalog` */
+  initialProductType?: string;
   serverPage: number;
   filters: ProductFilters;
   showReadyStockFallback: boolean;
-}
-
-function gridColsClass(cols: 2 | 3 | 4) {
-  if (cols === 2) return 'grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6';
-  if (cols === 3) return 'grid grid-cols-2 sm:grid-cols-3 gap-4 lg:gap-6';
-  return 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-6';
-}
-
-function EmptyState({ onClear }: { onClear: () => void }) {
-  const copy = useDictionary().shop;
-
-  return (
-    <div className="flex flex-col items-center justify-center py-20 text-center">
-      <div className="h-20 w-20 rounded-full bg-brand-card flex items-center justify-center mb-6">
-        <Search className="h-8 w-8 text-brand-accent-strong" />
-      </div>
-      <h3 className="text-lg font-semibold text-brand-text mb-2">{copy.emptyTitle}</h3>
-      <p className="text-sm text-brand-text-muted mb-6 max-w-sm">
-        {copy.emptyBody}
-      </p>
-      <button
-        onClick={onClear}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-accent-strong px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-accent-strong-hover focus-brand"
-      >
-        <X className="h-4 w-4" />
-        {copy.clearFilters}
-      </button>
-    </div>
-  );
 }
 
 export function ShopClient({
@@ -61,6 +38,8 @@ export function ShopClient({
   initialSearch,
   initialTag,
   initialBrand,
+  initialFulfillment,
+  initialProductType,
   serverPage,
   filters,
   showReadyStockFallback,
@@ -77,7 +56,10 @@ export function ShopClient({
 
   const priceRange = useMemo<[number, number]>(() => {
     if (!initialProducts.length) return [0, 9999];
-    const prices = initialProducts.map((p) => parseFloat(p.price) || 0);
+    // A priced-less catalog has no figure to sort or filter by; it sorts last.
+    const prices = initialProducts
+      .map((p) => parseFloat(p.price ?? '') || 0)
+      .filter((price) => price > 0);
     return [Math.floor(Math.min(...prices)), Math.ceil(Math.max(...prices))];
   }, [initialProducts]);
 
@@ -100,8 +82,10 @@ export function ShopClient({
   const filteredProducts = useMemo(() => {
     const effectivePriceRange = activePriceRange ?? priceRange;
     let list = initialProducts.filter((p) => {
-      const price = parseFloat(p.price) || 0;
-      if (price < effectivePriceRange[0] || price > effectivePriceRange[1]) return false;
+      const price = parseFloat(p.price ?? '') || 0;
+      // A product with no price cannot fall outside a price range the shopper
+      // picked; hiding it would make the catalog disappear at random.
+      if (price > 0 && (price < effectivePriceRange[0] || price > effectivePriceRange[1])) return false;
 
       if (selectedColors.length > 0) {
         const colorAttr = (Array.isArray(p.attributes) ? p.attributes : [])
@@ -127,9 +111,13 @@ export function ShopClient({
     });
 
     if (sortOrder === 'price-asc') {
-      list = [...list].sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
+      list = [...list].sort(
+        (a, b) => (parseFloat(a.price ?? '') || 0) - (parseFloat(b.price ?? '') || 0),
+      );
     } else if (sortOrder === 'price-desc') {
-      list = [...list].sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+      list = [...list].sort(
+        (a, b) => (parseFloat(b.price ?? '') || 0) - (parseFloat(a.price ?? '') || 0),
+      );
     } else if (sortOrder === 'latest') {
       list = [...list].sort((a, b) => b.id - a.id);
     }
@@ -141,13 +129,26 @@ export function ShopClient({
     let count = 0;
     if (initialCategory) count += 1;
     if (initialTag) count += 1;
+    if (initialFulfillment) count += 1;
+    if (initialProductType) count += 1;
     if (initialBrand) count += 1;
     if (initialSearch) count += 1;
     if (activePriceRange !== null && (activePriceRange[0] !== priceRange[0] || activePriceRange[1] !== priceRange[1])) count += 1;
     count += selectedColors.length;
     count += selectedSizes.length;
     return count;
-  }, [initialCategory, initialTag, initialBrand, initialSearch, activePriceRange, priceRange, selectedColors, selectedSizes]);
+  }, [
+    initialCategory,
+    initialTag,
+    initialBrand,
+    initialFulfillment,
+    initialProductType,
+    initialSearch,
+    activePriceRange,
+    priceRange,
+    selectedColors,
+    selectedSizes,
+  ]);
 
   function handleClearFilters() {
     setActivePriceRange(null);
@@ -178,6 +179,8 @@ export function ShopClient({
       search: initialSearch,
       tag: initialTag,
       brand: initialBrand,
+      fulfillment: initialFulfillment,
+      productType: initialProductType,
     });
   }
 
@@ -189,6 +192,8 @@ export function ShopClient({
     sizeTerms: filters.sizeTerms,
     selectedCategory: initialCategory ?? '',
     selectedTag: initialTag ?? '',
+    selectedFulfillment: initialFulfillment ?? '',
+    selectedProductType: initialProductType ?? '',
     selectedBrand: initialBrand ?? '',
     priceRange,
     activePriceRange: activePriceRange ?? priceRange,
@@ -270,10 +275,10 @@ export function ShopClient({
           {showReadyStockFallback ? (
             <ReadyStockEmptyState />
           ) : filteredProducts.length === 0 ? (
-            <EmptyState onClear={handleClearFilters} />
+            <ShopEmptyState onClear={handleClearFilters} />
           ) : (
             <>
-              <div className={gridColsClass(viewCols)}>
+              <div className={shopGridClass(viewCols)}>
                 {filteredProducts.map((p, i) => (
                   <ProductCard key={p.id} product={p} priority={i === 0} />
                 ))}

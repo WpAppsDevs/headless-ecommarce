@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { legacyTagFulfillment } from '@/lib/legacy-filters';
 
 /**
  * Lightweight route guard for pages that need a session.
@@ -14,6 +15,23 @@ export function proxy(request: NextRequest) {
     request.cookies.has('refresh_token') || request.cookies.has('session_hint');
 
   const { pathname, search } = request.nextUrl;
+
+  // The product list is public; the only thing it needs is the redirect for
+  // availability links built before 1.9.0. A 301 keeps the old URL's ranking
+  // and gets the visitor to the page without a round trip through HTML.
+  if (pathname === '/products') {
+    const fulfillment = legacyTagFulfillment(request.nextUrl.searchParams.get('tag'));
+
+    if (fulfillment) {
+      const url = request.nextUrl.clone();
+      url.searchParams.delete('tag');
+      url.searchParams.set('fulfillment', fulfillment);
+
+      return NextResponse.redirect(url, 301);
+    }
+
+    return NextResponse.next();
+  }
 
   // The old staff door. One login serves everybody now, and the role decides
   // the landing, so this always goes to `/login` and asks for `/studio`.
@@ -51,5 +69,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/account/:path*', '/checkout', '/studio/:path*'],
+  matcher: ['/products', '/account/:path*', '/checkout', '/studio/:path*'],
 };

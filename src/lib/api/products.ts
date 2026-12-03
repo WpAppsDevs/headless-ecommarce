@@ -50,6 +50,12 @@ export interface ProductVariation {
   image: string;
 }
 
+export interface CatalogPdf {
+  url: string;
+  filename: string;
+  size_bytes: number;
+}
+
 export interface ProductDetailSpec {
   label: string;
   value: string;
@@ -75,12 +81,13 @@ export interface Product {
   name: string;
   slug: string;
   permalink?: string;
-  type: 'simple' | 'variable';
+  type: 'simple' | 'variable' | 'catalog';
   status?: string;
   description?: string;
   short_description?: string;
   sku?: string;
-  price: string;
+  /** Null when `price_visible` is false: there is no figure to show. */
+  price: string | null;
   regular_price: string;
   sale_price: string;
   on_sale: boolean;
@@ -97,6 +104,17 @@ export interface Product {
   variations: number[] | ProductVariation[];
   /** Optional structured product details (specs + included items). */
   product_details?: ProductDetails;
+  /** `ready-order` or `pre-order`; always present from 1.9.0. */
+  /** `null` when nobody has classified the product yet; read the tags then. */
+  fulfillment_type?: 'ready-order' | 'pre-order' | null;
+  /** False when the product has no price to show (priced-less pre-order catalog). */
+  price_visible?: boolean;
+  /** Pieces in one set, catalog only. */
+  set_size?: number | null;
+  /** Minimum sets per order, catalog only. */
+  moq?: number | null;
+  /** Downloadable catalog, catalog only. */
+  catalog_pdf?: CatalogPdf | null;
 }
 
 export interface PaginationMeta {
@@ -212,12 +230,16 @@ export interface ProductsQuery {
   brand?: string;
   tag?: string;
   search?: string;
+  /** `ready-order` or `pre-order` */
+  fulfillment?: string;
+  /** `simple`, `variable` or `catalog` */
+  productType?: string;
 }
 
 export type ProductCollectionQuery = Omit<ProductsQuery, 'page' | 'per_page'>;
 
 export async function getProducts(params: ProductsQuery): Promise<{ items: Product[]; meta: PaginationMeta }> {
-  const { page = 1, per_page = 12, category, brand, tag, search } = params;
+  const { page = 1, per_page = 12, category, brand, tag, search, fulfillment, productType } = params;
   const qs = new URLSearchParams({
     page: String(page),
     per_page: String(Math.min(per_page, MAX_PER_PAGE)),
@@ -225,6 +247,8 @@ export async function getProducts(params: ProductsQuery): Promise<{ items: Produ
     ...(brand ? { brand } : {}),
     ...(tag ? { tag } : {}),
     ...(search ? { search } : {}),
+    ...(fulfillment ? { fulfillment } : {}),
+    ...(productType ? { type: productType } : {}),
   });
   const json = await wpFetch<{ success: boolean; data: Product[]; meta: PaginationMeta }>(
     `${base()}/products?${qs}`,

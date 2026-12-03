@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -13,6 +13,7 @@ import { useDictionary } from '@/i18n/LocaleProvider';
 import { STAFF_FIELD_CLASS, STAFF_SECTION_CLASS } from '@/components/staff/styles';
 import { MediaUploader } from '@/components/staff/MediaUploader';
 import { ProductDetailsFields } from '@/components/staff/ProductDetailsFields';
+import { CatalogFields } from '@/components/staff/CatalogFields';
 import { ProductOrganisationFields } from '@/components/staff/ProductOrganisationFields';
 import {
   createStaffProduct,
@@ -51,7 +52,11 @@ function defaultsFrom(product?: StaffProduct): StaffProductFormValues {
     stockStatus: product?.stockStatus === 'outofstock' ? 'outofstock' : 'instock',
     categoryIds: product?.categories.map((term) => term.id) ?? [],
     brandIds: product?.brands.map((term) => term.id) ?? [],
-    availability: product?.availability === 'pre-order' ? 'pre-order' : 'ready-stock',
+    availability: product?.availability === 'pre-order' ? 'pre-order' : 'ready-order',
+    productType: product?.productType === 'catalog' ? 'catalog' : 'simple',
+    setSize: product?.setSize ? String(product.setSize) : '',
+    moq: product?.moq ? String(product.moq) : '',
+    catalogPdfId: product?.catalogPdfId ?? 0,
     imageId: product?.image?.id ?? 0,
     galleryIds: product?.gallery.map((image) => image.id) ?? [],
     status: product?.status === 'publish' ? 'publish' : 'draft',
@@ -72,6 +77,11 @@ export function ProductForm({ mode, product }: ProductFormProps) {
   const [optionsFailed, setOptionsFailed] = useState(false);
   const [featured, setFeatured] = useState<StaffImage[]>(product?.image ? [product.image] : []);
   const [gallery, setGallery] = useState<StaffImage[]>(product?.gallery ?? []);
+  const [catalogPdf, setCatalogPdf] = useState<{ id: number; name: string } | null>(
+    product && product.catalogPdfId > 0
+      ? { id: product.catalogPdfId, name: `#${product.catalogPdfId}` }
+      : null,
+  );
   const [submitError, setSubmitError] = useState<string | null>(null);
   // Stable for this form instance and unique per mount: a double submit or a
   // retried request replays the first product instead of creating a second.
@@ -120,6 +130,8 @@ export function ProductForm({ mode, product }: ProductFormProps) {
       const code = error instanceof ApiError ? error.code : '';
       const known: Record<string, string> = {
         invalid_sell_price: copy.errors.sellAboveRegular,
+        invalid_set_size: copy.errors.setSizeRequired,
+        invalid_product_type: copy.errors.priceRequiredForCatalog,
         invalid_category: copy.errors.categoryRequired,
         invalid_image: copy.errors.imageRequired,
         invalid_gallery: copy.errors.galleryLimit,
@@ -132,6 +144,7 @@ export function ProductForm({ mode, product }: ProductFormProps) {
   };
 
   const { formState } = form;
+  const productType = useWatch({ control: form.control, name: 'productType' });
 
   return (
     <form
@@ -158,6 +171,10 @@ export function ProductForm({ mode, product }: ProductFormProps) {
       <ProductDetailsFields form={form} />
 
       {options && <ProductOrganisationFields form={form} options={options} />}
+
+      {options && productType === 'catalog' && (
+        <CatalogFields form={form} options={options} pdf={catalogPdf} onPdfChange={setCatalogPdf} />
+      )}
 
       <section className={STAFF_SECTION_CLASS}>
         <h2 className="text-base font-semibold text-brand-text">{copy.images}</h2>

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { Loader2, ShoppingCart, CheckCircle2, Minus, Plus } from 'lucide-react';
+import { Loader2, ShoppingCart, CheckCircle2, MessageCircle, Minus, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDictionary } from '@/i18n/LocaleProvider';
 import { interpolate } from '@/i18n/interpolate';
@@ -12,11 +12,18 @@ import { useFormatPrice } from '@/lib/utils/currency';
 import type { Product, ProductVariation } from '@/lib/api/products';
 import {
   asVariationObjects,
+  catalogPdf,
   getProductBadge,
+  isCatalog,
   isPreOrder,
+  isPriceVisible,
   isPurchasable,
   isVariationPurchasable,
+  minQuantity,
+  setSize,
 } from '@/lib/product-availability';
+import { whatsappPriceLink } from '@/lib/whatsapp';
+import { CatalogPdfButton } from '@/components/product/CatalogPdfButton';
 import { AvailabilityBadge } from './AvailabilityBadge';
 
 // ---------------------------------------------------------------------------
@@ -107,6 +114,12 @@ export function VariationSelector({ product }: { product: Product }) {
   const badge = getProductBadge(product);
   const preOrder = isPreOrder(product);
   const purchasable = isPurchasable(product);
+  const priceVisible = isPriceVisible(product);
+  const pieces = setSize(product);
+  const minimum = minQuantity(product);
+  const pdf = catalogPdf(product);
+  // A catalog with no price cannot be sold yet: the enquiry is the only action.
+  const whatsappHref = isCatalog(product) && !priceVisible ? whatsappPriceLink(product) : null;
 
   const addItem = useCartStore((s) => s.addItem);
   const loading = useCartStore((s) => s.loading);
@@ -115,7 +128,7 @@ export function VariationSelector({ product }: { product: Product }) {
 
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [added, setAdded] = useState(false);
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(minQuantity(product));
   const [sizeError, setSizeError] = useState(false);
 
   const actionRef = useRef<HTMLDivElement>(null);
@@ -215,15 +228,27 @@ export function VariationSelector({ product }: { product: Product }) {
   return (
     <>
       <div className="flex flex-col">
-        {/* 1. Price */}
-        <div className="flex items-baseline gap-3">
-          <span className="font-serif text-[30px] font-bold leading-none text-brand-text lg:text-[36px]">
-            {fmt(displayPrice)}
-          </span>
-          {isOnSale && displayRegularPrice && (
-            <span className="text-lg text-brand-text-muted line-through">{fmt(displayRegularPrice)}</span>
-          )}
-        </div>
+        {/* 1. Price — or the enquiry when there is no price to show */}
+        {priceVisible ? (
+          <div className="flex items-baseline gap-3">
+            <span className="font-serif text-[30px] font-bold leading-none text-brand-text lg:text-[36px]">
+              {fmt(displayPrice ?? '')}
+            </span>
+            {isOnSale && displayRegularPrice && (
+              <span className="text-lg text-brand-text-muted line-through">{fmt(displayRegularPrice)}</span>
+            )}
+          </div>
+        ) : (
+          <p className="font-serif text-[22px] font-semibold text-brand-wine">{copy.askPrice}</p>
+        )}
+
+        {/* Catalog sets: what one unit means, and the minimum order */}
+        {pieces !== null && (
+          <p className="mt-2 text-sm text-brand-text-muted">
+            {interpolate(copy.setSize, { count: pieces })}
+            {minimum > 1 && ` · ${interpolate(copy.minimumSets, { count: minimum })}`}
+          </p>
+        )}
 
         {/* Purchase mode and availability */}
         {badge && (
@@ -323,12 +348,12 @@ export function VariationSelector({ product }: { product: Product }) {
         )}
 
         {/* 4. Quantity */}
-        {purchasable && (
+        {purchasable && !whatsappHref && (
           <div className="mt-5">
             <p className="mb-3 text-sm font-medium text-brand-text">Quantity</p>
             <QuantityStepper
               quantity={quantity}
-              onDecrease={() => setQuantity((q) => Math.max(1, q - 1))}
+              onDecrease={() => setQuantity((q) => Math.max(minimum, q - 1))}
               onIncrease={() => setQuantity((q) => q + 1)}
             />
           </div>
@@ -346,8 +371,20 @@ export function VariationSelector({ product }: { product: Product }) {
           </p>
         )}
 
-        {/* 6. Add to Cart + Wishlist */}
+        {/* 6. Add to Cart + Wishlist — or the WhatsApp enquiry */}
         <div ref={actionRef} className="mt-5 flex gap-3">
+          {whatsappHref ? (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={copy.askPriceAria.replace('{name}', product.name)}
+              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[8px] bg-emerald-700 px-4 font-serif text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              {copy.askPrice}
+            </a>
+          ) : (
           <button
             type="button"
             onClick={handleAddToCart}
@@ -380,6 +417,7 @@ export function VariationSelector({ product }: { product: Product }) {
               </>
             )}
           </button>
+          )}
 
           <WishlistButton
             productId={product.id}
@@ -389,8 +427,10 @@ export function VariationSelector({ product }: { product: Product }) {
         </div>
       </div>
 
+      {pdf && <CatalogPdfButton pdf={pdf} className="mt-4" />}
+
       {/* Mobile sticky bottom bar (visible only after the main CTA scrolls away) */}
-      {purchasable && (
+      {purchasable && !whatsappHref && (
       <div
         className={cn(
           'fixed inset-x-0 bottom-0 z-50 border-t border-brand-border bg-white px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-4px_16px_rgba(31,42,60,0.08)] transition-transform duration-300 lg:hidden',
@@ -406,7 +446,7 @@ export function VariationSelector({ product }: { product: Product }) {
         <div className="flex items-center gap-3">
           <QuantityStepper
             quantity={quantity}
-            onDecrease={() => setQuantity((q) => Math.max(1, q - 1))}
+            onDecrease={() => setQuantity((q) => Math.max(minimum, q - 1))}
             onIncrease={() => setQuantity((q) => q + 1)}
           />
           <button

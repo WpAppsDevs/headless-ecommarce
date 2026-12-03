@@ -4,6 +4,10 @@ import type { StaffProductPayload } from '@/lib/api/staff-products';
 export interface StaffFormCopy {
   nameRequired: string;
   priceInvalid: string;
+  setSizeRequired: string;
+  moqInvalid: string;
+  priceRequiredForCatalog: string;
+  pdfInvalid: string;
   sellInvalid: string;
   sellAboveRegular: string;
   resellInvalid: string;
@@ -38,7 +42,11 @@ export function buildStaffProductSchema(copy: StaffFormCopy) {
       stockStatus: z.enum(['instock', 'outofstock']),
       categoryIds: z.array(z.number().int().positive()),
       brandIds: z.array(z.number().int().positive()).max(1),
-      availability: z.enum(['ready-stock', 'pre-order']),
+      availability: z.enum(['ready-order', 'pre-order']),
+      productType: z.enum(['simple', 'catalog']),
+      setSize: z.string(),
+      moq: z.string(),
+      catalogPdfId: z.number().int(),
       imageId: z.number().int(),
       galleryIds: z.array(z.number().int().positive()),
       status: z.enum(['draft', 'publish']),
@@ -47,10 +55,26 @@ export function buildStaffProductSchema(copy: StaffFormCopy) {
       const regular = parsePrice(values.regularPrice);
       const sell = parsePrice(values.sellPrice);
 
+      // A catalog bought ahead of the import window may carry no price at all:
+      // the storefront offers WhatsApp instead. Every other product needs one.
+      const priceless = values.productType === 'catalog' && values.availability === 'pre-order';
+
       // Zero is refused, not stored: a zero sell price becomes a 0.00 sale
       // price in WooCommerce and the product sells for nothing.
-      if (regular === null || regular <= 0) {
+      if (!priceless && (regular === null || regular <= 0)) {
         ctx.addIssue({ code: 'custom', path: ['regularPrice'], message: copy.priceInvalid });
+      }
+
+      if (values.productType === 'catalog' && !['6', '10', '12'].includes(values.setSize.trim())) {
+        ctx.addIssue({ code: 'custom', path: ['setSize'], message: copy.setSizeRequired });
+      }
+
+      if (values.moq.trim() !== '') {
+        const moq = Number(values.moq);
+
+        if (!Number.isInteger(moq) || moq < 1) {
+          ctx.addIssue({ code: 'custom', path: ['moq'], message: copy.moqInvalid });
+        }
       }
 
       // The sell price is optional: an empty field means "no discount", and
@@ -69,7 +93,7 @@ export function buildStaffProductSchema(copy: StaffFormCopy) {
       // shop would charge a reseller more than a customer.
       const resell = parsePrice(values.resellPrice);
 
-      if (resell === null || resell <= 0) {
+      if (!priceless && (resell === null || resell <= 0)) {
         ctx.addIssue({ code: 'custom', path: ['resellPrice'], message: copy.resellInvalid });
       }
 
@@ -81,7 +105,7 @@ export function buildStaffProductSchema(copy: StaffFormCopy) {
       // but not bounded by the regular price.
       const pkr = parsePrice(values.pkrPrice);
 
-      if (pkr === null || pkr <= 0) {
+      if (!priceless && (pkr === null || pkr <= 0)) {
         ctx.addIssue({ code: 'custom', path: ['pkrPrice'], message: copy.pkrInvalid });
       }
 
@@ -152,6 +176,10 @@ export function toStaffProductPayload(values: StaffProductFormValues): StaffProd
     // of the shop's tags are catalogue taxonomy, not a staff decision.
     tag_ids: [],
     availability: values.availability,
+    product_type: values.productType,
+    set_size: values.productType === 'catalog' ? Number(values.setSize) : null,
+    moq: values.productType === 'catalog' && values.moq.trim() !== '' ? Number(values.moq) : null,
+    catalog_pdf_id: values.productType === 'catalog' ? values.catalogPdfId : 0,
     image_id: values.imageId,
     gallery_ids: values.galleryIds,
     status: values.status,

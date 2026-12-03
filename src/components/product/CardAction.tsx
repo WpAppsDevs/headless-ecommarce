@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ShoppingBag } from 'lucide-react';
+import { MessageCircle, ShoppingBag } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDictionary } from '@/i18n/LocaleProvider';
 
@@ -11,6 +11,9 @@ interface CardActionProps {
   purchasable: boolean;
   adding: boolean;
   onAdd: () => void;
+  /** Set for a product with no price: the enquiry replaces the cart button. */
+  whatsappHref?: string | null;
+  productName?: string;
 }
 
 const BASE_CLASS =
@@ -20,12 +23,36 @@ const BASE_ACTION_ROUTE =
   'flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-brand-border bg-brand-card py-2.5 text-xs font-semibold text-brand-text transition-colors hover:border-brand-wine hover:text-brand-wine sm:min-h-0 sm:flex-1 sm:py-2 sm:text-sm';
 
 /**
- * The card's single action, in three states: a link to the product for a
- * variable product, an add button, or — when nothing can be bought — a link to
- * the product page instead of a button that would do nothing.
+ * The card's single action, in four states: an enquiry on WhatsApp for a
+ * product with no price, a link to the product for a variable product, an add
+ * button, or — when nothing can be bought — a link to the product page instead
+ * of a button that would do nothing.
  */
-export function CardAction({ slug, isVariable, purchasable, adding, onAdd }: CardActionProps) {
+export function CardAction({
+  slug,
+  isVariable,
+  purchasable,
+  adding,
+  onAdd,
+  whatsappHref,
+  productName = '',
+}: CardActionProps) {
   const copy = useDictionary().product;
+
+  if (whatsappHref) {
+    return (
+      <a
+        href={whatsappHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={copy.askPriceAria.replace('{name}', productName)}
+        className={cn(BASE_CLASS, 'bg-emerald-700 hover:bg-emerald-800')}
+      >
+        <MessageCircle className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
+        <span className="truncate">{copy.askPriceShort}</span>
+      </a>
+    );
+  }
 
   if (isVariable) {
     return (

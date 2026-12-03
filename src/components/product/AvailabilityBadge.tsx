@@ -19,11 +19,19 @@ export function AvailabilityBadge({
     <span
       className={cn(
         'inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-white',
-        badge === 'pre-order' ? 'bg-brand-preorder' : 'bg-brand-text',
+        badge === 'pre-order'
+          ? 'bg-brand-preorder'
+          : badge === 'in-stock'
+            ? 'bg-emerald-700'
+            : 'bg-brand-text',
         className,
       )}
     >
-      {badge === 'pre-order' ? copy.preOrder : copy.soldOut}
+      {badge === 'pre-order'
+        ? copy.preOrder
+        : badge === 'in-stock'
+          ? copy.inStock
+          : copy.soldOut}
     </span>
   );
 }

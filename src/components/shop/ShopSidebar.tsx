@@ -20,6 +20,10 @@ interface ShopSidebarProps {
   selectedCategory: string;
   selectedTag?: string;
   selectedBrand?: string;
+  /** `ready-order` or `pre-order` */
+  selectedFulfillment?: string;
+  /** `catalog` shows only catalog sets */
+  selectedProductType?: string;
   priceRange: [number, number];
   activePriceRange: [number, number];
   onPriceRangeChange: (range: [number, number]) => void;
@@ -138,6 +142,8 @@ export function ShopSidebar({
   selectedCategory,
   selectedTag,
   selectedBrand,
+  selectedFulfillment = '',
+  selectedProductType = '',
   priceRange,
   activePriceRange,
   onPriceRangeChange,
@@ -152,7 +158,21 @@ export function ShopSidebar({
   const fmt = useFormatPrice();
   const copy = useDictionary().shop;
   const locale = useLocale();
-  const isAllProducts = !selectedCategory && !selectedTag && !selectedBrand && !currentSearch;
+  const isAllProducts =
+    !selectedCategory &&
+    !selectedTag &&
+    !selectedBrand &&
+    !selectedFulfillment &&
+    !selectedProductType &&
+    !currentSearch;
+
+  // The two mode/type choices are links, not checkboxes: they are one value,
+  // and the URL is what the server filters on.
+  const modeChoices = [
+    { value: 'ready-order', label: copy.filterReadyOrder },
+    { value: 'pre-order', label: copy.filterPreOrder },
+  ];
+  const typeChoices = [{ value: 'catalog', label: copy.filterCatalog }];
 
   return (
     <div className="space-y-1">
@@ -295,6 +315,80 @@ export function ShopSidebar({
         </ul>
       </FilterSection>
 
+      {/* Fulfilment mode */}
+      <FilterSection
+        title={copy.filterFulfillment}
+        defaultOpen={false}
+        badge={
+          selectedFulfillment ? <span className="h-2 w-2 rounded-full bg-brand-wine" /> : null
+        }
+      >
+        <div className="flex flex-col gap-1 px-2">
+          {modeChoices.map((choice) => {
+            const isActive = selectedFulfillment === choice.value;
+            return (
+              <Link
+                key={choice.value}
+                href={buildShopFilterHref({
+                  category: selectedCategory,
+                  tag: selectedTag,
+                  brand: selectedBrand,
+                  search: currentSearch,
+                  fulfillment: isActive ? null : choice.value,
+                  productType: selectedProductType,
+                })}
+                aria-current={isActive ? 'true' : undefined}
+                className={cn(
+                  'rounded-lg px-3 py-2 text-sm transition-colors',
+                  isActive
+                    ? 'bg-brand-wine text-white'
+                    : 'text-brand-text-muted hover:bg-brand-accent-light',
+                )}
+              >
+                {choice.label}
+              </Link>
+            );
+          })}
+        </div>
+      </FilterSection>
+
+      {/* Product type */}
+      <FilterSection
+        title={copy.filterType}
+        defaultOpen={false}
+        badge={
+          selectedProductType ? <span className="h-2 w-2 rounded-full bg-brand-wine" /> : null
+        }
+      >
+        <div className="flex flex-col gap-1 px-2">
+          {typeChoices.map((choice) => {
+            const isActive = selectedProductType === choice.value;
+            return (
+              <Link
+                key={choice.value}
+                href={buildShopFilterHref({
+                  category: selectedCategory,
+                  tag: selectedTag,
+                  brand: selectedBrand,
+                  search: currentSearch,
+                  fulfillment: selectedFulfillment,
+                  productType: isActive ? null : choice.value,
+                })}
+                aria-current={isActive ? 'true' : undefined}
+                className={cn(
+                  'rounded-lg px-3 py-2 text-sm transition-colors',
+                  isActive
+                    ? 'bg-brand-wine text-white'
+                    : 'text-brand-text-muted hover:bg-brand-accent-light',
+                )}
+              >
+                {choice.label}
+              </Link>
+            );
+          })}
+        </div>
+      </FilterSection>
+
       {/* Tags */}
       {tags.length > 0 && (
         <FilterSection
@@ -310,7 +404,14 @@ export function ShopSidebar({
               return (
                 <Link
                   key={slug}
-                  href={buildShopFilterHref({ category: selectedCategory, tag: isActive ? null : slug, brand: selectedBrand, search: currentSearch })}
+                  href={buildShopFilterHref({
+                    category: selectedCategory,
+                    tag: isActive ? null : slug,
+                    brand: selectedBrand,
+                    search: currentSearch,
+                    fulfillment: selectedFulfillment,
+                    productType: selectedProductType,
+                  })}
                   className={cn(
                     'rounded-full px-3 py-1 text-xs font-medium transition-all duration-150',
                     isActive
