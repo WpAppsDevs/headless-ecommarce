@@ -105,7 +105,8 @@ export interface Product {
   /** Optional structured product details (specs + included items). */
   product_details?: ProductDetails;
   /** `ready-order` or `pre-order`; always present from 1.9.0. */
-  fulfillment_type?: 'ready-order' | 'pre-order';
+  /** `null` when nobody has classified the product yet; read the tags then. */
+  fulfillment_type?: 'ready-order' | 'pre-order' | null;
   /** False when the product has no price to show (priced-less pre-order catalog). */
   price_visible?: boolean;
   /** Pieces in one set, catalog only. */
