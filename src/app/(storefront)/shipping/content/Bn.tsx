@@ -15,18 +15,12 @@ import { SectionHeading } from '@/components/policies/SectionHeading';
 import { StatCard } from '@/components/policies/StatCard';
 import { TypePanel } from '@/components/policies/TypePanel';
 import { formatNumber, formatRange, formatTaka } from '@/i18n/format';
-import {
-  EXTRA_KG_CHARGE,
-  INCLUDED_KG,
-  LOCAL_DELIVERY,
-  PRE_ORDER_PER_KG,
-  PRE_ORDER_WINDOW_DAYS,
-  WEIGHT_EXAMPLES,
-} from '@/lib/delivery';
+import { PRE_ORDER_WINDOW_DAYS, WEIGHT_EXAMPLES } from '@/lib/delivery';
+import type { ShippingSettings } from '@/lib/shipping';
 
 const BREADCRUMBS = [{ label: 'হোম', href: '/' }, { label: 'শিপিং ও ডেলিভারি' }];
 
-export function ShippingContentBn() {
+export function ShippingContentBn({ settings }: { settings: ShippingSettings }) {
   return (
     <div>
       <PageHeader title="শিপিং ও ডেলিভারি" breadcrumbs={BREADCRUMBS} breadcrumbLabel="পথনির্দেশ" />
@@ -59,8 +53,8 @@ export function ShippingContentBn() {
               ডেলিভারি সময়
             </h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <StatCard label="ঢাকা সিটি" value="১–৩" sub="কর্মদিবস" />
-              <StatCard label="ঢাকার বাইরে" value="২–৫" sub="কর্মদিবস" />
+              <StatCard label={`${settings.shop_district_name}-এর ভিতরে`} value="১–৩" sub="কর্মদিবস" />
+              <StatCard label={`${settings.shop_district_name}-এর বাইরে`} value="২–৫" sub="কর্মদিবস" />
             </div>
 
             <h3 className="mb-3 mt-7 flex items-center gap-2 text-sm font-semibold text-brand-text">
@@ -68,16 +62,24 @@ export function ShippingContentBn() {
               ডেলিভারি চার্জ
             </h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <StatCard label="ঢাকার মধ্যে" value={formatTaka('bn', LOCAL_DELIVERY.insideDhaka)} />
-              <StatCard label="ঢাকার বাইরে" value={formatTaka('bn', LOCAL_DELIVERY.outsideDhaka)} />
+              <StatCard
+                label={`${settings.shop_district_name}-এর ভিতরে`}
+                value={formatTaka('bn', settings.inside_base)}
+                sub={`প্রথম ${settings.included_kg} কেজি`}
+              />
+              <StatCard
+                label={`${settings.shop_district_name}-এর বাইরে`}
+                value={formatTaka('bn', settings.outside_base)}
+                sub={`প্রথম ${settings.included_kg} কেজি`}
+              />
             </div>
 
             <NoteCallout icon={Scale} tone="accent" className="mt-4">
               <p className="font-semibold">অতিরিক্ত ওজনের চার্জ:</p>
               <p className="mt-1">
-                {formatNumber('bn', INCLUDED_KG)} কেজির বেশি ওজনের পণ্যের ক্ষেত্রে প্রতি অতিরিক্ত কেজি বা
-                কেজির অংশের জন্য {formatTaka('bn', EXTRA_KG_CHARGE)} অতিরিক্ত চার্জ যোগ হবে। অর্থাৎ,
-                ভগ্নাংশ ওজনকেও পরবর্তী পূর্ণ কেজি হিসেবে গণনা করা হবে।
+                {formatNumber('bn', settings.included_kg)} কেজির বেশি ওজনের শিপমেন্টের ক্ষেত্রে প্রতি
+                অতিরিক্ত কেজি বা কেজির অংশের জন্য {formatTaka('bn', settings.extra_kg_charge)} অতিরিক্ত
+                চার্জ যোগ হবে। অর্থাৎ, ভগ্নাংশ ওজনকেও পরবর্তী পূর্ণ কেজি হিসেবে গণনা করা হবে।
               </p>
             </NoteCallout>
           </TypePanel>
@@ -126,7 +128,7 @@ export function ShippingContentBn() {
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-sm font-semibold text-brand-text">পাকিস্তান → বাংলাদেশ</p>
                 <p className="font-serif text-2xl font-bold text-brand-accent-strong">
-                  {formatTaka('bn', PRE_ORDER_PER_KG)}
+                  {formatTaka('bn', settings.preorder_per_kg)}
                 </p>
                 <p className="text-xs text-brand-text-muted">প্রতি কেজি</p>
               </div>
@@ -141,7 +143,7 @@ export function ShippingContentBn() {
                   >
                     <p className="text-xs text-brand-text-muted">{formatNumber('bn', kg)} কেজি</p>
                     <p className="mt-0.5 text-sm font-bold text-brand-text">
-                      {formatTaka('bn', kg * PRE_ORDER_PER_KG)}
+                      {formatTaka('bn', kg * settings.preorder_per_kg)}
                     </p>
                   </div>
                 ))}
@@ -152,44 +154,30 @@ export function ShippingContentBn() {
             <div className="mt-4 rounded-2xl border border-brand-border bg-brand-card p-5">
               <p className="text-sm font-semibold text-brand-text">বাংলাদেশ → Customer</p>
               <p className="mt-1 text-sm leading-relaxed text-brand-text-muted">
-                বাংলাদেশে পণ্য পৌঁছানোর পর customer-এর ঠিকানা অনুযায়ী স্থানীয় ডেলিভারি চার্জ:
+                বাংলাদেশে পণ্য পৌঁছানোর পর আমরা আপনার ঠিকানায় ডেলিভারি করি, আর স্থানীয় ডেলিভারি
+                চার্জ কুরিয়ার আপনার দরজায় নেয়। এটা চেকআউটে নেওয়া হয় না।
               </p>
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <StatCard
-                  label="ঢাকার মধ্যে"
-                  value={formatTaka('bn', LOCAL_DELIVERY.insideDhaka)}
-                  className="bg-brand-section"
-                />
-                <StatCard
-                  label="ঢাকার বাইরে"
-                  value={formatTaka('bn', LOCAL_DELIVERY.outsideDhaka)}
-                  className="bg-brand-section"
-                />
-              </div>
             </div>
 
             <NoteCallout icon={Scale} tone="accent" className="mt-4">
               <p className="font-semibold">অতিরিক্ত ওজনের চার্জ:</p>
               <p className="mt-1">
-                {formatNumber('bn', INCLUDED_KG)} কেজির বেশি ওজনের পণ্যের ক্ষেত্রে প্রতি অতিরিক্ত কেজি বা
-                কেজির অংশের জন্য {formatTaka('bn', EXTRA_KG_CHARGE)} অতিরিক্ত চার্জ যোগ হবে। অর্থাৎ,
-                ভগ্নাংশ ওজনকেও পরবর্তী পূর্ণ কেজি হিসেবে গণনা করা হবে।
+                {formatNumber('bn', settings.included_kg)} কেজির বেশি ওজনের শিপমেন্টের ক্ষেত্রে প্রতি
+                অতিরিক্ত কেজি বা কেজির অংশের জন্য {formatTaka('bn', settings.extra_kg_charge)} অতিরিক্ত
+                চার্জ যোগ হবে। অর্থাৎ, ভগ্নাংশ ওজনকেও পরবর্তী পূর্ণ কেজি হিসেবে গণনা করা হবে।
               </p>
             </NoteCallout>
 
             <NoteCallout icon={AlertCircle} tone="accent" className="mt-4">
               <p className="font-semibold">গুরুত্বপূর্ণ</p>
               <p className="mt-1">
-                প্রি-অর্ডারের ক্ষেত্রে পাকিস্তান থেকে বাংলাদেশে শিপিং চার্জ{' '}
+                প্রি-অর্ডারে চেকআউটে কোনো শিপিং চার্জ নেওয়া হয় না। বাংলাদেশে পণ্য পৌঁছানোর পর
+                শিপমেন্টের ওজন মেপে পাকিস্তান থেকে আনার freight হিসেবে{' '}
                 <strong className="font-semibold">
-                  {formatTaka('bn', PRE_ORDER_PER_KG)} প্রতি কেজি
+                  {formatTaka('bn', settings.preorder_per_kg)} প্রতি কেজি
                 </strong>{' '}
-                এবং বাংলাদেশে পৌঁছানোর পর স্থানীয় ডেলিভারি চার্জ{' '}
-                <strong className="font-semibold">
-                  {formatTaka('bn', LOCAL_DELIVERY.insideDhaka)}/
-                  {formatTaka('bn', LOCAL_DELIVERY.outsideDhaka)}
-                </strong>{' '}
-                — এই দুইটি আলাদাভাবে হিসাব হবে।
+                চার্জ করা হয়, আর ডেলিভারির আগে আমরা টাকার পরিমাণ জানিয়ে দিই। স্থানীয় ডেলিভারি
+                চার্জ কুরিয়ারকে দরজায় দিতে হয় — চেকআউটে নয়।
               </p>
             </NoteCallout>
           </TypePanel>

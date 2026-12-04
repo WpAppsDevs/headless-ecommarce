@@ -12,7 +12,9 @@ import { Loader2 } from 'lucide-react';
 import { ApiError } from '@/lib/errors';
 import { useDictionary } from '@/i18n/LocaleProvider';
 import { interpolate } from '@/i18n/interpolate';
-import { getCountries, placeOrder } from '@/lib/api/checkout';
+import { getCountries, getStoreSettings, placeOrder } from '@/lib/api/checkout';
+import { apiShippingQuote } from '@/lib/api/cart';
+import { readShippingSettings, type ShippingQuote, type ShippingSettings } from '@/lib/shipping';
 import { useCartStore } from '@/stores/cartStore';
 import { useFormatPrice } from '@/lib/utils/currency';
 import { BacsInfo } from './BacsInfo';
@@ -40,7 +42,6 @@ const StripeForm = dynamic(
 const buildSchema = (copy: {
   required: string;
   invalidEmail: string;
-  shippingMethod: string;
   terms: string;
 }) => z
   .object({
@@ -64,7 +65,6 @@ const buildSchema = (copy: {
       postcode: z.string(),
     }),
     gateway: z.enum(['stripe', 'bacs']),
-    shipping_method: z.string().min(1, copy.shippingMethod),
     terms_accepted: z.boolean().refine((val) => val === true, {
       message: copy.terms,
     }),
@@ -112,21 +112,32 @@ interface Props {
 
 export function CheckoutForm({ profile, cartItems }: Props) {
   const router = useRouter();
-  const { clearCart, fetchCart, shippingMethods } = useCartStore();
+  const { clearCart, fetchCart, shipping } = useCartStore();
   const stripeRef = useRef<StripeFormHandle>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [isPlacing, setIsPlacing] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [countries, setCountries] = useState<Country[]>([]);
+  const [shippingSettings, setShippingSettings] = useState<ShippingSettings | null>(null);
+  const [quote, setQuote] = useState<ShippingQuote | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
   const fmt = useFormatPrice();
   const dict = useDictionary();
   const copy = dict.checkout;
+  const cartCopy = dict.cart;
   const schema = useMemo(() => buildSchema(copy.errors), [copy.errors]);
 
   useEffect(() => {
     getCountries()
       .then(setCountries)
       .catch(() => setCountries([]));
+  }, []);
+
+  // The shop's rates, so the pre-order promise can quote its per-kilo figure.
+  useEffect(() => {
+    getStoreSettings()
+      .then((payload) => setShippingSettings(readShippingSettings(payload)))
+      .catch(() => setShippingSettings(null));
   }, []);
 
   const defaultBilling: BillingAddress = profile?.billing ?? {
@@ -162,22 +173,13 @@ export function CheckoutForm({ profile, cartItems }: Props) {
       sameAsBilling: true,
       shipping: defaultShipping,
       gateway: 'bacs',
-      shipping_method: '',
       terms_accepted: false,
     },
   });
 
-  // Sync shipping_method default once shippingMethods loads from the store
-  useEffect(() => {
-    if (shippingMethods && shippingMethods.length > 0) {
-      setValue('shipping_method', shippingMethods[0].id);
-    }
-  }, [shippingMethods, setValue]);
-
   // eslint-disable-next-line react-hooks/incompatible-library -- react-hook-form watch is used intentionally for live form state
   const sameAsBilling = watch('sameAsBilling');
   const gateway = watch('gateway');
-  const selectedShippingMethod = watch('shipping_method');
   const billingFirstName = watch('billing.first_name');
   const billingAddr1 = watch('billing.address_1');
   const billingCountry = watch('billing.country');
@@ -185,6 +187,42 @@ export function CheckoutForm({ profile, cartItems }: Props) {
   const billingCity = watch('billing.city');
   const billingPostcode = watch('billing.postcode');
   const shippingCountry = watch('shipping.country');
+
+  // Shipping goes by the delivery district: the shipping address when it is
+  // separate, the billing one when they are the same.
+  // The shipping address's district when it is separate; otherwise billing's.
+  const watchedShippingState = watch('shipping.state');
+  const shippingDistrict = (sameAsBilling ? billingState : watchedShippingState) || '';
+
+  // Ask the server what this district costs. Debounced because the district is a
+  // select the customer may change twice, and every call prices the whole cart.
+  useEffect(() => {
+    if (!shippingDistrict || !shipping?.mode) {
+      setQuote(null);
+      return;
+    }
+
+    let cancelled = false;
+    setQuoteLoading(true);
+
+    const timer = setTimeout(() => {
+      apiShippingQuote(shippingDistrict)
+        .then((next) => {
+          if (!cancelled) setQuote(next);
+        })
+        .catch(() => {
+          if (!cancelled) setQuote(null);
+        })
+        .finally(() => {
+          if (!cancelled) setQuoteLoading(false);
+        });
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [shippingDistrict, shipping?.mode]);
 
   // Auto-fill shipping from billing when "same as billing" is checked
   useEffect(() => {
@@ -206,9 +244,13 @@ export function CheckoutForm({ profile, cartItems }: Props) {
     return sum + (isNaN(price) ? 0 : price) * (isNaN(qty) ? 1 : qty);
   }, 0);
 
-  const selectedShipping = shippingMethods?.find((m) => m.id === selectedShippingMethod);
-  const shippingCost = selectedShipping ? parseFloat(selectedShipping.cost) : 0;
+  // The charge comes from the server: it re-runs the same arithmetic when the
+  // order is created, so a stale page cannot talk the shop into a cheaper line.
+  const shippingCost = quote?.total ?? 0;
   const orderTotal = subtotal + shippingCost;
+
+  // The mode decides whether shipping can be priced at all.
+  const isPreOrder = (quote?.mode ?? shipping?.mode) === 'pre-order';
 
   const selectedBillingCountry = countries.find((c) => c.code === billingCountry);
   const selectedShippingCountryObj = countries.find((c) => c.code === shippingCountry);
@@ -253,8 +295,6 @@ export function CheckoutForm({ profile, cartItems }: Props) {
           shipping: values.sameAsBilling
             ? undefined
             : (values.shipping as Record<string, string>),
-          shipping_method: values.shipping_method,
-          shipping_cost: selectedShipping?.cost,
         }),
         new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error('Request timed out')), 30000),
@@ -297,7 +337,6 @@ export function CheckoutForm({ profile, cartItems }: Props) {
       'shipping.state': f.shippingState,
       'shipping.city': f.shippingCity,
       'shipping.postcode': f.shippingPostcode,
-      shipping_method: f.shippingMethod,
       terms_accepted: f.terms,
     };
 
@@ -322,7 +361,6 @@ export function CheckoutForm({ profile, cartItems }: Props) {
     }
 
     // Top-level fields
-    if (formErrors.shipping_method) missing.push(FIELD_LABELS.shipping_method);
     if (formErrors.terms_accepted) missing.push(FIELD_LABELS.terms_accepted);
 
     if (missing.length === 0) {
@@ -654,37 +692,50 @@ export function CheckoutForm({ profile, cartItems }: Props) {
                 <span className="font-semibold text-zinc-900">{fmt(subtotal)}</span>
               </div>
 
-              {/* Shipping Method Selection */}
+              {/* Shipping: quoted by the server for the chosen district. */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-zinc-600">
-                  Shipping <span className="text-rose-500">*</span>
-                </label>
-                <div className="space-y-2">
-                  {shippingMethods?.map((method) => (
-                    <label
-                      key={method.id}
-                      className="flex cursor-pointer items-center justify-between"
-                    >
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          value={method.id}
-                          className="h-4 w-4 accent-zinc-900"
-                          {...register('shipping_method')}
-                        />
-                        <span className="text-sm text-zinc-700">{method.label}</span>
-                      </div>
-                      <span className="text-sm font-semibold text-zinc-900">
-                        {fmt(method.cost)}
-                      </span>
-                    </label>
-                  )) ?? (
-                    <p className="text-sm text-zinc-500">{copy.noShippingMethods}</p>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="text-sm font-medium text-zinc-600">
+                    {copy.shippingEstimated}
+                  </span>
+                  {isPreOrder ? (
+                    <span className="text-right text-xs font-medium text-zinc-500">
+                      {cartCopy.shippingDeferred}
+                    </span>
+                  ) : quoteLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />
+                  ) : quote ? (
+                    <span className="text-sm font-semibold text-zinc-900">
+                      {quote.total === 0 ? copy.shippingFree : fmt(quote.total)}
+                    </span>
+                  ) : (
+                    <span className="text-right text-xs text-zinc-400">
+                      {copy.shippingNotPriced}
+                    </span>
                   )}
                 </div>
-                {errors.shipping_method && (
-                  <p className="text-xs text-rose-500">{errors.shipping_method.message}</p>
-                )}
+
+                {quote && !isPreOrder && quote.breakdown?.weight_kg ? (
+                  <p className="text-xs leading-snug text-zinc-400">
+                    {interpolate(copy.shippingWeight, {
+                      weight: String(quote.breakdown.weight_kg),
+                      included: String(quote.breakdown.included_kg ?? shippingSettings?.included_kg ?? 1),
+                    })}
+                  </p>
+                ) : null}
+
+                {isPreOrder && shippingSettings ? (
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+                    <p className="text-xs font-semibold text-zinc-700">
+                      {copy.shippingPreOrderTitle}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+                      {interpolate(copy.shippingPreOrderBody, {
+                        rate: fmt(shippingSettings.preorder_per_kg),
+                      })}
+                    </p>
+                  </div>
+                ) : null}
               </div>
 
               {/* Total */}

@@ -10,7 +10,7 @@ import { useFormatPrice } from '@/lib/utils/currency';
 
 export function CartDrawer() {
   const copy = useDictionary().cart;
-  const { items, cartDrawerOpen, setCartDrawerOpen } = useCartStore();
+  const { items, cartDrawerOpen, setCartDrawerOpen, shipping } = useCartStore();
 
   const subtotal = items.reduce(
     (sum, item) => sum + parseFloat(item.price || '0') * Number(item.quantity),
@@ -81,7 +81,14 @@ export function CartDrawer() {
             {/* ── Shipping note ──────────────────────────────────────────── */}
             <div className="shrink-0 border-t px-5 py-3">
               <p className="text-xs leading-relaxed text-zinc-500">
-                Shipping is calculated at checkout based on your delivery address.{' '}
+                {shipping?.mode
+                  ? `${copy.shippingFrom.replace(
+                      '{range}',
+                      fmt(shipping.from) === fmt(shipping.to)
+                        ? fmt(shipping.from)
+                        : `${fmt(shipping.from)}–${fmt(shipping.to)}`,
+                    )} · `
+                  : ''}
                 <Link
                   href="/shipping"
                   className="text-zinc-700 underline underline-offset-2 hover:text-zinc-900"

@@ -230,3 +230,20 @@ export async function placeOrder(payload: PlaceOrderPayload): Promise<OrderResul
 export async function getCountries(): Promise<Country[]> {
   return apiClient<Country[]>(`${config.productsNs}/countries`);
 }
+
+/**
+ * GET /wpadhlwrapi/v1/store-settings — the shop's own configuration.
+ *
+ * Goes through this app's `/api/store-settings` proxy, which is already cached
+ * for an hour; the shipping block inside it is what every price on the site is
+ * read from, so there is one source and no deploy to change a rate.
+ */
+export async function getStoreSettings(): Promise<unknown> {
+  const res = await fetch('/api/store-settings', { cache: 'no-store' });
+
+  if (!res.ok) {
+    throw new ApiError('store_settings_unavailable', `HTTP ${res.status}`);
+  }
+
+  return res.json();
+}
