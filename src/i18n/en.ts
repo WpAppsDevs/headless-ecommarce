@@ -605,6 +605,8 @@ export const en = {
       subtotal: 'Subtotal (MRP):',
       discount: 'Discount applied:',
       deliveryCharge: 'Delivery Charge:',
+      shippingLater: 'Calculated later',
+      shippingLaterNote: 'The Pakistan → Bangladesh freight is added once the goods arrive and are weighed.',
       amountPaid: 'Amount Paid',
       free: 'Free',
       steps: {
@@ -741,6 +743,9 @@ export const en = {
     viewCart: 'View Cart',
     checkOut: 'Check Out',
     totalPrice: 'Total Price',
+    shippingFrom: 'Shipping from {range}',
+    shippingDeferred: 'Pre-order · shipping calculated later',
+    preOrderRate: 'Freight is charged at {rate} per kg once the goods reach us.',
   },
   checkout: {
     title: 'Checkout',
@@ -754,6 +759,14 @@ export const en = {
     selectCountry: 'Select country',
     selectState: 'Select state',
     noShippingMethods: 'No shipping methods available',
+    shippingAddressHint: 'Choose your district — delivery inside {shop} costs less.',
+    shippingEstimated: 'Shipping',
+    shippingPreOrderTitle: 'Shipping for a pre-order',
+    shippingPreOrderBody:
+      'Nothing is charged for shipping now. Once the goods arrive from Pakistan we weigh them and charge {rate} per kg — we will let you know the amount before delivery.',
+    shippingNotPriced: 'Add your district to see the delivery charge.',
+    shippingFree: 'Free',
+    shippingWeight: '{weight} kg · first {included} kg included',
     qty: 'Qty: {qty}',
     subtotal: 'Subtotal',
     total: 'Total',

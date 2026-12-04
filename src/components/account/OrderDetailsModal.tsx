@@ -93,6 +93,10 @@ export function OrderDetailsModal({ order, onClose }: OrderDetailsModalProps) {
   const discount     = Number(order.discount_total ?? 0);
   const shippingCost = Number(order.shipping_total ?? 0);
   const subtotalMrp  = total + discount - shippingCost;
+  // A Pre-order ships at ৳0 and the freight is added once the goods are weighed.
+  const shippingDeferred = (order.shipping_lines ?? []).some(
+    (line) => Number(line.total) === 0 && /charged once|পরে হিসাব/i.test(line.method_title),
+  );
   const fmt          = useFormatPrice();
 
   const panelRef = useDialogFocus<HTMLDivElement>(onClose);
@@ -296,9 +300,18 @@ export function OrderDetailsModal({ order, onClose }: OrderDetailsModalProps) {
               <div className="flex justify-between text-[13px] text-brand-text-muted">
                 <span>{copy.deliveryCharge}</span>
                 <span className={`font-medium ${shippingCost === 0 ? 'text-brand-stock' : 'text-brand-text'}`}>
-                  {shippingCost === 0 ? copy.free : fmt(shippingCost)}
+                  {shippingDeferred
+                    ? copy.shippingLater
+                    : shippingCost === 0
+                      ? copy.free
+                      : fmt(shippingCost)}
                 </span>
               </div>
+              {shippingDeferred && (
+                <p className="text-[12px] leading-relaxed text-brand-text-muted">
+                  {copy.shippingLaterNote}
+                </p>
+              )}
               <div className="flex items-center justify-between border-t border-brand-border pt-4">
                 <span className="text-[14px] font-bold text-brand-text">{copy.amountPaid}</span>
                 <span className="text-[16px] font-bold text-brand-accent-strong">{fmt(total)}</span>

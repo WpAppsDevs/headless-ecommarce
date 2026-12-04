@@ -1,28 +1,29 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCartStore } from '@/stores/cartStore';
-import { DEFAULT_SHIPPING_METHODS } from '@/lib/api/cart';
 import { useDictionary } from '@/i18n/LocaleProvider';
 import { useFormatPrice } from '@/lib/utils/currency';
 
+/**
+ * The cart's money, with shipping as a range.
+ *
+ * A cart row carries no address, so the honest figure is "from ৳110": the
+ * cheapest delivery could be for this weight. Checkout replaces it with the
+ * exact charge once the customer's district is known, and the order is priced
+ * on the server either way.
+ */
 export function CartSummary() {
   const copy = useDictionary().cart;
   const router = useRouter();
   const items = useCartStore((s) => s.items);
-  const shippingMethods =
-    useCartStore((s) => s.shippingMethods) ?? DEFAULT_SHIPPING_METHODS;
-  const chosenShippingMethod = useCartStore((s) => s.chosenShippingMethod);
+  const shipping = useCartStore((s) => s.shipping);
 
   const subtotal = items.reduce(
     (sum, item) => sum + parseFloat(item.price || '0') * Number(item.quantity),
     0,
   );
   const fmt = useFormatPrice();
-
-  const chosen = shippingMethods.find((method) => method.id === chosenShippingMethod);
-  const shippingCost = chosen ? parseFloat(chosen.cost || '0') : 0;
 
   return (
     <div className="sticky top-24 rounded-2xl border border-zinc-100 bg-white p-6 shadow-sm space-y-5">
@@ -42,32 +43,40 @@ export function CartSummary() {
 
       <div className="border-t border-zinc-100" />
 
-      {/* Shipping options are shown for reference; checkout owns the selection */}
-      <div className="space-y-3">
-        <p className="text-sm font-medium text-zinc-600">{copy.shipping}</p>
-        <div className="space-y-2">
-          {shippingMethods.map((method) => (
-            <div key={method.id} className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-zinc-700">{method.label}</span>
-              <span className="font-semibold text-zinc-900">{fmt(method.cost)}</span>
-            </div>
-          ))}
+      {/* Shipping: a range, or the pre-order promise. */}
+      <div className="space-y-2">
+        <div className="flex items-start justify-between gap-3 text-sm">
+          <span className="font-medium text-zinc-600">{copy.shipping}</span>
+          {shipping?.deferred ? (
+            <span className="text-right text-xs font-medium text-zinc-500">
+              {copy.shippingDeferred}
+            </span>
+          ) : shipping && shipping.mode ? (
+            <span className="text-right font-semibold text-zinc-900">
+              {copy.shippingFrom.replace(
+                '{range}',
+                fmt(shipping.from) === fmt(shipping.to)
+                  ? fmt(shipping.from)
+                  : `${fmt(shipping.from)}–${fmt(shipping.to)}`,
+              )}
+            </span>
+          ) : (
+            <span className="text-right text-xs text-zinc-400">{copy.estimatedTotal}</span>
+          )}
         </div>
-        <p className="text-xs leading-snug text-zinc-400">
-          Shipping is selected at checkout based on your delivery address.
-        </p>
+        {shipping?.deferred && shipping.per_kg ? (
+          <p className="text-xs leading-snug text-zinc-400">
+            {copy.preOrderRate.replace('{rate}', fmt(shipping.per_kg))}
+          </p>
+        ) : null}
       </div>
 
       <div className="border-t border-zinc-100" />
 
-      {/* Total */}
+      {/* Total: goods only. Shipping is added at checkout. */}
       <div className="flex items-center justify-between">
-        <span className="text-base font-bold text-zinc-900">
-          {chosen ? copy.total : copy.estimatedTotal}
-        </span>
-        <span className="text-base font-bold text-zinc-900">
-          {fmt(subtotal + shippingCost)}
-        </span>
+        <span className="text-base font-bold text-zinc-900">{copy.estimatedTotal}</span>
+        <span className="text-base font-bold text-zinc-900">{fmt(subtotal)}</span>
       </div>
 
       {/* CTA */}
@@ -78,16 +87,6 @@ export function CartSummary() {
       >
         {copy.checkout}
       </button>
-
-      <p className="text-center text-sm text-zinc-400">
-        Or{' '}
-        <Link
-          href="/products"
-          className="text-zinc-800 underline underline-offset-2 hover:text-zinc-600"
-        >
-          continue shopping
-        </Link>
-      </p>
     </div>
   );
 }

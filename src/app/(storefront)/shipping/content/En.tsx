@@ -15,18 +15,12 @@ import { SectionHeading } from '@/components/policies/SectionHeading';
 import { StatCard } from '@/components/policies/StatCard';
 import { TypePanel } from '@/components/policies/TypePanel';
 import { formatNumber, formatRange, formatTaka } from '@/i18n/format';
-import {
-  EXTRA_KG_CHARGE,
-  INCLUDED_KG,
-  LOCAL_DELIVERY,
-  PRE_ORDER_PER_KG,
-  PRE_ORDER_WINDOW_DAYS,
-  WEIGHT_EXAMPLES,
-} from '@/lib/delivery';
+import { PRE_ORDER_WINDOW_DAYS, WEIGHT_EXAMPLES } from '@/lib/delivery';
+import type { ShippingSettings } from '@/lib/shipping';
 
 const BREADCRUMBS = [{ label: 'Home', href: '/' }, { label: 'Shipping & Delivery' }];
 
-export function ShippingContentEn() {
+export function ShippingContentEn({ settings }: { settings: ShippingSettings }) {
   return (
     <div>
       <PageHeader title="Shipping & Delivery" breadcrumbs={BREADCRUMBS} />
@@ -59,8 +53,8 @@ export function ShippingContentEn() {
               Delivery time
             </h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <StatCard label="Dhaka city" value="1–3" sub="working days" />
-              <StatCard label="Outside Dhaka" value="2–5" sub="working days" />
+              <StatCard label={`Inside ${settings.shop_district_name}`} value="1–3" sub="working days" />
+              <StatCard label={`Outside ${settings.shop_district_name}`} value="2–5" sub="working days" />
             </div>
 
             <h3 className="mb-3 mt-7 flex items-center gap-2 text-sm font-semibold text-brand-text">
@@ -68,16 +62,24 @@ export function ShippingContentEn() {
               Delivery charge
             </h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <StatCard label="Inside Dhaka" value={formatTaka('en', LOCAL_DELIVERY.insideDhaka)} />
-              <StatCard label="Outside Dhaka" value={formatTaka('en', LOCAL_DELIVERY.outsideDhaka)} />
+              <StatCard
+                label={`Inside ${settings.shop_district_name}`}
+                value={formatTaka('en', settings.inside_base)}
+                sub={`first ${settings.included_kg} kg`}
+              />
+              <StatCard
+                label={`Outside ${settings.shop_district_name}`}
+                value={formatTaka('en', settings.outside_base)}
+                sub={`first ${settings.included_kg} kg`}
+              />
             </div>
 
             <NoteCallout icon={Scale} tone="accent" className="mt-4">
               <p className="font-semibold">Extra weight charge:</p>
               <p className="mt-1">
-                For a product heavier than {formatNumber('en', INCLUDED_KG)} kg,{' '}
-                {formatTaka('en', EXTRA_KG_CHARGE)} is added for every extra kilogram or part of a
-                kilogram. A partial weight counts as the next full kilogram.
+                For a shipment heavier than {formatNumber('en', settings.included_kg)} kg,{' '}
+                {formatTaka('en', settings.extra_kg_charge)} is added for every extra kilogram or part
+                of a kilogram. A partial weight counts as the next full kilogram.
               </p>
             </NoteCallout>
           </TypePanel>
@@ -126,7 +128,7 @@ export function ShippingContentEn() {
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-sm font-semibold text-brand-text">Pakistan → Bangladesh</p>
                 <p className="font-serif text-2xl font-bold text-brand-accent-strong">
-                  {formatTaka('en', PRE_ORDER_PER_KG)}
+                  {formatTaka('en', settings.preorder_per_kg)}
                 </p>
                 <p className="text-xs text-brand-text-muted">per kg</p>
               </div>
@@ -143,7 +145,7 @@ export function ShippingContentEn() {
                       {formatNumber('en', kg)} kg
                     </p>
                     <p className="mt-0.5 text-sm font-bold text-brand-text">
-                      {formatTaka('en', kg * PRE_ORDER_PER_KG)}
+                      {formatTaka('en', kg * settings.preorder_per_kg)}
                     </p>
                   </div>
                 ))}
@@ -154,45 +156,30 @@ export function ShippingContentEn() {
             <div className="mt-4 rounded-2xl border border-brand-border bg-brand-card p-5">
               <p className="text-sm font-semibold text-brand-text">Bangladesh → Customer</p>
               <p className="mt-1 text-sm leading-relaxed text-brand-text-muted">
-                Local delivery charge once the product reaches Bangladesh, based on the customer&apos;s
-                address:
+                Once the product reaches us we deliver it to your address, and the courier collects the
+                local delivery charge at your door. It is not taken at checkout.
               </p>
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <StatCard
-                  label="Inside Dhaka"
-                  value={formatTaka('en', LOCAL_DELIVERY.insideDhaka)}
-                  className="bg-brand-section"
-                />
-                <StatCard
-                  label="Outside Dhaka"
-                  value={formatTaka('en', LOCAL_DELIVERY.outsideDhaka)}
-                  className="bg-brand-section"
-                />
-              </div>
             </div>
 
             <NoteCallout icon={Scale} tone="accent" className="mt-4">
               <p className="font-semibold">Extra weight charge:</p>
               <p className="mt-1">
-                For a product heavier than {formatNumber('en', INCLUDED_KG)} kg,{' '}
-                {formatTaka('en', EXTRA_KG_CHARGE)} is added for every extra kilogram or part of a
-                kilogram. A partial weight counts as the next full kilogram.
+                For a shipment heavier than {formatNumber('en', settings.included_kg)} kg,{' '}
+                {formatTaka('en', settings.extra_kg_charge)} is added for every extra kilogram or part
+                of a kilogram. A partial weight counts as the next full kilogram.
               </p>
             </NoteCallout>
 
             <NoteCallout icon={AlertCircle} tone="accent" className="mt-4">
               <p className="font-semibold">Important</p>
               <p className="mt-1">
-                On a pre-order, shipping from Pakistan to Bangladesh is{' '}
+                A pre-order is paid for at checkout without any shipping charge. Once the product
+                reaches Bangladesh we weigh the shipment and charge{' '}
                 <strong className="font-semibold">
-                  {formatTaka('en', PRE_ORDER_PER_KG)} per kg
-                </strong>
-                , and the local delivery charge after the product reaches Bangladesh is{' '}
-                <strong className="font-semibold">
-                  {formatTaka('en', LOCAL_DELIVERY.insideDhaka)}/
-                  {formatTaka('en', LOCAL_DELIVERY.outsideDhaka)}
+                  {formatTaka('en', settings.preorder_per_kg)} per kg
                 </strong>{' '}
-                — the two are charged separately.
+                for the freight from Pakistan, and we tell you the amount before delivery. The local
+                delivery charge is paid to the courier at your door, not at checkout.
               </p>
             </NoteCallout>
           </TypePanel>

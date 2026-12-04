@@ -607,6 +607,8 @@ export const bn: Dictionary = {
       subtotal: 'সাবটোটাল (এমআরপি):',
       discount: 'ডিসকাউন্ট:',
       deliveryCharge: 'ডেলিভারি চার্জ:',
+      shippingLater: 'পরে হিসাব হবে',
+      shippingLaterNote: 'পাকিস্তান → বাংলাদেশ freight পণ্য এসে ওজন মাপার পর যোগ হবে।',
       amountPaid: 'পরিশোধিত',
       free: 'ফ্রি',
       steps: {
@@ -742,6 +744,9 @@ export const bn: Dictionary = {
     viewCart: 'কার্ট দেখুন',
     checkOut: 'চেকআউটে যান',
     totalPrice: 'সর্বমোট দাম',
+    shippingFrom: 'শিপিং শুরু {range} থেকে',
+    shippingDeferred: 'প্রি-অর্ডার · শিপিং পরে হিসাব হবে',
+    preOrderRate: 'পণ্য আমাদের কাছে পৌঁছানোর পর প্রতি কেজি {rate} হিসেবে শিপিং চার্জ যোগ হবে।',
   },
   checkout: {
     title: 'চেকআউট',
@@ -755,6 +760,14 @@ export const bn: Dictionary = {
     selectCountry: 'দেশ বেছে নিন',
     selectState: 'বিভাগ/প্রদেশ বেছে নিন',
     noShippingMethods: 'কোনো ডেলিভারি পদ্ধতি পাওয়া যায়নি',
+    shippingAddressHint: 'আপনার জেলা বেছে নিন — {shop}-এর ভিতরে ডেলিভারি খরচ কম।',
+    shippingEstimated: 'শিপিং',
+    shippingPreOrderTitle: 'প্রি-অর্ডারের শিপিং',
+    shippingPreOrderBody:
+      'এখন কোনো শিপিং চার্জ নেওয়া হচ্ছে না। পাকিস্তান থেকে পণ্য আসার পর ওজন মেপে প্রতি কেজি {rate} হিসেবে চার্জ যোগ হবে — ডেলিভারির আগে আমরা টাকার পরিমাণ জানিয়ে দেব।',
+    shippingNotPriced: 'ডেলিভারি চার্জ দেখতে আপনার জেলা দিন।',
+    shippingFree: 'ফ্রি',
+    shippingWeight: '{weight} কেজি · প্রথম {included} কেজি অন্তর্ভুক্ত',
     qty: 'পরিমাণ: {qty}',
     subtotal: 'সাবটোটাল',
     total: 'মোট',

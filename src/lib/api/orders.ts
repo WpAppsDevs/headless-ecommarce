@@ -65,7 +65,21 @@ export interface Order {
   payment_method_title?: string;
   discount_total?: string;
   shipping_total?: string;
+  /**
+   * Every shipping line on the order. A Pre-order carries a line at ৳0 reading
+   * "charged once the goods arrive": the freight is added after they are
+   * weighed, so the reader must see that it is still owed.
+   */
+  shipping_lines?: OrderShippingLine[];
   refunds?: OrderRefund[];
+}
+
+export interface OrderShippingLine {
+  id: number;
+  method_title: string;
+  method_id: string;
+  total: string;
+  total_tax: string;
 }
 
 export interface OrdersMeta {

@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import { config } from '@/lib/config';
+import type { ShippingQuote, ShippingRange } from '@/lib/shipping';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -27,14 +28,19 @@ export interface CartData {
   cart_token: string | null;
   /** JWT — only present on the FIRST successful add for a new guest session. */
   guest_token?: string;
-  /** Available shipping methods for the current cart. */
+  /**
+   * What the shipment could cost: a range, because a cart row carries no
+   * address. Checkout asks for the exact figure with `apiShippingQuote`.
+   */
+  shipping?: ShippingRange;
+  /** Always empty since plugin 1.10.0; kept so an older API still parses. */
   shipping_methods?: Array<{
     id: string;
     label: string;
     cost: string;
     description?: string;
   }>;
-  /** The currently selected shipping method ID. */
+  /** @deprecated Nothing writes it since plugin 1.10.0. */
   chosen_shipping_method?: string;
 }
 
@@ -109,20 +115,17 @@ export async function apiRemoveCartItem(itemId: number): Promise<CartData> {
   });
 }
 
-export const DEFAULT_SHIPPING_METHODS = [
-  { id: 'free_shipping', label: 'Free Shipping', cost: '0.00' },
-  { id: 'local_pickup', label: 'Local — Local delivery', cost: '35.00' },
-  { id: 'flat_rate', label: 'Flat Rate — Standard shipping', cost: '35.00' },
-];
-
 /**
- * Get shipping methods.
- * Uses provided cart data if available to avoid duplicate API calls.
- * Falls back to the shared defaults when the API returns none.
+ * POST /wpadhlwrapi/v1/cart/shipping-quote
+ *
+ * The exact shipping for a district. The cart can only show a range; this is
+ * how checkout shows the number the order will be charged. The order itself
+ * recalculates it, so this is for display, never for authority.
  */
-export function getShippingMethods(cartData?: CartData): CartData['shipping_methods'] {
-  if (cartData?.shipping_methods && cartData.shipping_methods.length > 0) {
-    return cartData.shipping_methods;
-  }
-  return DEFAULT_SHIPPING_METHODS;
+export async function apiShippingQuote(state: string): Promise<ShippingQuote> {
+  return apiClient<ShippingQuote>(`${ns}/cart/shipping-quote`, {
+    method: 'POST',
+    token: getGuestToken(),
+    body: JSON.stringify({ state }),
+  });
 }

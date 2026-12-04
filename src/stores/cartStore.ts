@@ -4,9 +4,9 @@ import {
   apiGetCart,
   apiUpdateCartItem,
   apiRemoveCartItem,
-  getShippingMethods,
   type CartItem,
 } from '@/lib/api/cart';
+import type { ShippingRange } from '@/lib/shipping';
 import { ApiError } from '@/lib/errors';
 
 // ---------------------------------------------------------------------------
@@ -19,15 +19,8 @@ interface CartState {
   cartToken: string | null;
   /** Guest JWT stored in localStorage['cart_token']. Null for logged-in users. */
   guestToken: string | null;
-  /** Available shipping methods for the current cart. */
-  shippingMethods?: Array<{
-    id: string;
-    label: string;
-    cost: string;
-    description?: string;
-  }>;
-  /** The currently selected shipping method ID. */
-  chosenShippingMethod?: string;
+  /** What the shipment could cost, as a range: the cart has no address. */
+  shipping?: ShippingRange;
   loading: boolean;
   error: string | null;
   cartDrawerOpen: boolean;
@@ -85,8 +78,7 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
   // Restore guestToken from localStorage on first client-side render.
   guestToken:
     typeof window !== 'undefined' ? localStorage.getItem('cart_token') : null,
-  shippingMethods: undefined,
-  chosenShippingMethod: undefined,
+  shipping: undefined,
   loading: false,
   error: null,
   cartDrawerOpen: false,
@@ -106,8 +98,7 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
       set({ 
         items: data.items, 
         cartToken: data.cart_token,
-        shippingMethods: getShippingMethods(data),
-        chosenShippingMethod: data.chosen_shipping_method,
+        shipping: data.shipping,
         loading: false,
         lastFetchedAt: Date.now(),
         hydrated: true,
@@ -155,7 +146,7 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
       set({ 
         items: data.items, 
         cartToken: data.cart_token,
-        shippingMethods: getShippingMethods(data),
+        shipping: data.shipping,
       });
     } catch (e) {
       // Revert the optimistic item on failure
@@ -173,7 +164,7 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
       set({ 
         items: data.items, 
         cartToken: data.cart_token, 
-        shippingMethods: getShippingMethods(data),
+        shipping: data.shipping,
         loading: false 
       });
     } catch (e) {
@@ -188,7 +179,7 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
       set({ 
         items: data.items, 
         cartToken: data.cart_token, 
-        shippingMethods: getShippingMethods(data),
+        shipping: data.shipping,
         loading: false 
       });
     } catch (e) {
@@ -207,8 +198,7 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
     set({ 
       items: [], 
       cartToken: null,
-      shippingMethods: undefined,
-      chosenShippingMethod: undefined,
+      shipping: undefined,
       lastFetchedAt: null,
     });
   },
