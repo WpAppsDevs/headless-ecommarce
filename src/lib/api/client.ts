@@ -101,8 +101,14 @@ async function parseBody<T>(res: Response): Promise<T> {
     throw new ApiError(err.code ?? 'api_error', err.message ?? 'Request failed');
   }
 
-  // A body shaped `{ success: true }` does not make an HTTP failure a success.
+  // WordPress answers a bare WP_Error as `{ code, message, data }` with no
+  // `success` field. Read it rather than reporting only the HTTP status: the
+  // code is what lets the UI say the reason in the shopper's own words.
   if (!res.ok) {
+    const wp = json as { code?: unknown; message?: unknown };
+    if (typeof wp?.code === 'string' && typeof wp?.message === 'string') {
+      throw new ApiError(wp.code, wp.message);
+    }
     throw new ApiError('http_error', `HTTP ${res.status}`);
   }
 

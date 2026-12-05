@@ -23,6 +23,7 @@ import { useFormatPrice } from '@/lib/utils/currency';
 import { useDictionary, useLocale } from '@/i18n/LocaleProvider';
 import { taxonomyLabel } from '@/i18n/taxonomy';
 import { interpolate } from '@/i18n/interpolate';
+import { cartErrorText } from '@/lib/cart-error';
 
 // The placeholder is an inline SVG data URI, which cannot read CSS variables;
 // keep its fill in step with --brand-card. The card itself sets bg-brand-card.
@@ -35,9 +36,11 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const [adding, setAdding] = useState(false);
   const [activeImg, setActiveImg] = useState(0);
   const addItem = useCartStore((s) => s.addItem);
+  const [failure, setFailure] = useState<string | null>(null);
   const setCartDrawerOpen = useCartStore((s) => s.setCartDrawerOpen);
   const fmt = useFormatPrice();
   const copy = useDictionary().product;
+  const cartCopy = useDictionary().cart;
   const locale = useLocale();
 
   const allImages = (Array.isArray(product.images) ? product.images : []).slice(0, 3);
@@ -70,9 +73,18 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   async function handleAddToCart() {
     if (adding || !purchasable) return;
     setAdding(true);
-    setCartDrawerOpen(true);
+    setFailure(null);
     try {
       await addItem(product.id, 0, qty);
+      // Only show the drawer when the item actually went in: a refusal (a cart
+      // that already holds the other fulfilment mode, stock running out) says
+      // nothing in an empty-looking drawer, so it is said on the card instead.
+      const result = useCartStore.getState();
+      if (result.error) {
+        setFailure(cartErrorText(cartCopy.errors, result.errorCode, result.error));
+      } else {
+        setCartDrawerOpen(true);
+      }
     } finally {
       setAdding(false);
     }
@@ -250,6 +262,12 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             productName={product.name}
           />
         </div>
+
+        {failure && (
+          <p role="alert" className="mt-2 text-xs font-medium text-brand-accent-strong">
+            {failure}
+          </p>
+        )}
       </div>
     </article>
   );

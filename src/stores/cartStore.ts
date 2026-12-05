@@ -23,6 +23,8 @@ interface CartState {
   shipping?: ShippingRange;
   loading: boolean;
   error: string | null;
+  /** The API's error code for `error`, so the UI can say it in its own words. */
+  errorCode: string | null;
   cartDrawerOpen: boolean;
   /** Timestamp of the last successful cart read, used to avoid double fetches. */
   lastFetchedAt: number | null;
@@ -59,12 +61,11 @@ interface CartActions {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function toErrorMsg(e: unknown, fallback: string): string {
+function toError(e: unknown, fallback: string): { message: string; code: string | null } {
   if (e instanceof ApiError) {
-    if (e.code === 'out_of_stock') return 'This item is out of stock';
-    return e.message;
+    return { message: e.message || fallback, code: e.code ?? null };
   }
-  return fallback;
+  return { message: fallback, code: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -81,6 +82,7 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
   shipping: undefined,
   loading: false,
   error: null,
+  errorCode: null,
   cartDrawerOpen: false,
   lastFetchedAt: null,
   hydrated: false,
@@ -92,7 +94,7 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
     // in-flight request stand in for both instead of issuing a second GET.
     if (get().loading) return;
 
-    set({ loading: true, error: null });
+    set({ loading: true, error: null, errorCode: null });
     try {
       const data = await apiGetCart();
       set({ 
@@ -104,7 +106,13 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
         hydrated: true,
       });
     } catch (e) {
-      set({ error: toErrorMsg(e, 'Failed to fetch cart'), loading: false, hydrated: true });
+      const failure = toError(e, 'Failed to fetch cart');
+      set({
+        error: failure.message,
+        errorCode: failure.code,
+        loading: false,
+        hydrated: true,
+      });
     }
   },
 
@@ -128,7 +136,7 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
       product_image: null,
       price: '0',
     };
-    set((state) => ({ items: [...state.items, optimisticItem], error: null }));
+    set((state) => ({ items: [...state.items, optimisticItem], error: null, errorCode: null }));
     try {
       const data = await apiAddToCart(productId, variationId, quantity, attributes);
 
@@ -150,15 +158,17 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
       });
     } catch (e) {
       // Revert the optimistic item on failure
+      const failure = toError(e, 'Failed to add item to cart');
       set((state) => ({
         items: state.items.filter((i) => i.id !== tempId),
-        error: toErrorMsg(e, 'Failed to add item to cart'),
+        error: failure.message,
+        errorCode: failure.code,
       }));
     }
   },
 
   updateItem: async (itemId, quantity) => {
-    set({ loading: true, error: null });
+    set({ loading: true, error: null, errorCode: null });
     try {
       const data = await apiUpdateCartItem(itemId, quantity);
       set({ 
@@ -168,12 +178,13 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
         loading: false 
       });
     } catch (e) {
-      set({ error: toErrorMsg(e, 'Failed to update cart'), loading: false });
+      const failure = toError(e, 'Failed to update cart');
+      set({ error: failure.message, errorCode: failure.code, loading: false });
     }
   },
 
   removeItem: async (itemId) => {
-    set({ loading: true, error: null });
+    set({ loading: true, error: null, errorCode: null });
     try {
       const data = await apiRemoveCartItem(itemId);
       set({ 
@@ -183,7 +194,8 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
         loading: false 
       });
     } catch (e) {
-      set({ error: toErrorMsg(e, 'Failed to remove item from cart'), loading: false });
+      const failure = toError(e, 'Failed to remove item from cart');
+      set({ error: failure.message, errorCode: failure.code, loading: false });
     }
   },
 

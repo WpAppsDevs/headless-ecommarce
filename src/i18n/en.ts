@@ -746,6 +746,15 @@ export const en = {
     shippingFrom: 'Shipping from {range}',
     shippingDeferred: 'Pre-order · shipping calculated later',
     preOrderRate: 'Freight is charged at {rate} per kg once the goods reach us.',
+    errors: {
+      mixedFulfillment:
+        'Your cart already holds items of the other type. Ready Order and Pre-Order cannot ship together — empty the cart before adding this one.',
+      outOfStock: 'This item is out of stock.',
+      minQuantity: 'This product has a minimum order of sets — increase the quantity.',
+      productNotFound: 'This product is no longer available.',
+      notPurchasable: 'This product cannot be added to the cart.',
+      generic: 'That item could not be added to the cart. Please try again.',
+    },
   },
   checkout: {
     title: 'Checkout',
