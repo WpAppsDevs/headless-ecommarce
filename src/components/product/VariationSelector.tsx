@@ -6,6 +6,7 @@ import { Loader2, ShoppingCart, CheckCircle2, MessageCircle, Minus, Plus } from 
 import { cn } from '@/lib/utils';
 import { useDictionary } from '@/i18n/LocaleProvider';
 import { interpolate } from '@/i18n/interpolate';
+import { cartErrorText } from '@/lib/cart-error';
 import { useCartStore } from '@/stores/cartStore';
 import { WishlistButton } from '@/components/wishlist/WishlistButton';
 import { useFormatPrice } from '@/lib/utils/currency';
@@ -124,6 +125,8 @@ export function VariationSelector({ product }: { product: Product }) {
   const addItem = useCartStore((s) => s.addItem);
   const loading = useCartStore((s) => s.loading);
   const cartError = useCartStore((s) => s.error);
+  const cartErrorCode = useCartStore((s) => s.errorCode);
+  const cartCopy = useDictionary().cart;
   const fmt = useFormatPrice();
 
   const [selected, setSelected] = useState<Record<string, string>>({});
@@ -362,7 +365,7 @@ export function VariationSelector({ product }: { product: Product }) {
         {/* 5. Inline validation / cart errors (between quantity and action row) */}
         {cartError && (
           <p role="alert" className="mt-5 text-[13px] text-brand-accent-strong">
-            {cartError}
+            {cartErrorText(cartCopy.errors, cartErrorCode, cartError)}
           </p>
         )}
         {sizeError && !allSelected && (

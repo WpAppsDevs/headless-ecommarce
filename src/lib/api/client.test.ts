@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '@/lib/api/client';
+import { ApiError } from '@/lib/errors';
 import { resolveApiUrl } from '@/lib/api/client';
 
 describe('resolveApiUrl', () => {
@@ -17,5 +19,49 @@ describe('resolveApiUrl', () => {
 
   it('leaves an absolute URL alone', () => {
     expect(resolveApiUrl('https://example.test/x')).toBe('https://example.test/x');
+  });
+});
+
+describe('apiClient error bodies', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('reads a bare WordPress error, keeping its code', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            code: 'mixed_fulfillment',
+            message: 'A cart holds one fulfilment mode',
+            data: { status: 400, cart: 'ready-order' },
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+
+    await expect(apiClient('wpadhlwrapi/v1/cart/add')).rejects.toMatchObject({
+      code: 'mixed_fulfillment',
+      message: 'A cart holds one fulfilment mode',
+    });
+  });
+
+  it('falls back to the envelope when success is false', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ success: false, code: 'out_of_stock', message: 'Only 2 left.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+
+    const failure = await apiClient('wpadhlwrapi/v1/cart/add').catch((e: unknown) => e);
+
+    expect(failure).toBeInstanceOf(ApiError);
+    expect((failure as ApiError).code).toBe('out_of_stock');
   });
 });
