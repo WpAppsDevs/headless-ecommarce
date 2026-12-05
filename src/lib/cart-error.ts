@@ -1,4 +1,5 @@
 import type { Dictionary } from '@/i18n/get-dictionary';
+import { toast } from 'sonner';
 
 /**
  * The cart API answers with a code and an English message. A shopper reading a
@@ -28,4 +29,23 @@ export function cartErrorText(
     default:
       return fallback || copy.generic;
   }
+}
+
+/**
+ * Tell the shopper why a product did not go into the cart.
+ *
+ * A refusal is not tied to one card or one page — the cart is one cart, and the
+ * reason (another fulfilment mode is already in it, the stock ran out) applies
+ * wherever the shopper tries next. A corner toast says it without disturbing
+ * the layout, and the fixed id keeps repeated attempts from stacking up.
+ */
+export function notifyCartError(
+  copy: Dictionary['cart']['errors'],
+  code: string | null,
+  fallback: string,
+): void {
+  toast.error(cartErrorText(copy, code, fallback), {
+    id: 'cart-refusal',
+    duration: 7000,
+  });
 }

@@ -9,7 +9,7 @@ import { useFormatPrice } from '@/lib/utils/currency';
 import { useDictionary, useLocale } from '@/i18n/LocaleProvider';
 import { taxonomyLabel } from '@/i18n/taxonomy';
 import { interpolate } from '@/i18n/interpolate';
-import { cartErrorText } from '@/lib/cart-error';
+import { notifyCartError } from '@/lib/cart-error';
 import { getProductBadge, isPurchasable } from '@/lib/product-availability';
 import { AvailabilityBadge } from '@/components/product/AvailabilityBadge';
 import { useCartStore } from '@/stores/cartStore';
@@ -37,7 +37,6 @@ export function WishlistCard({ product, onRemove }: WishlistCardProps) {
   const wishlistCopy = useDictionary().cart;
   const locale = useLocale();
   const addItem = useCartStore((s) => s.addItem);
-  const [failure, setFailure] = useState<string | null>(null);
   const setCartDrawerOpen = useCartStore((s) => s.setCartDrawerOpen);
   const [adding, setAdding] = useState(false);
 
@@ -50,12 +49,11 @@ export function WishlistCard({ product, onRemove }: WishlistCardProps) {
   async function handleAdd() {
     if (adding) return;
     setAdding(true);
-    setFailure(null);
     try {
       await addItem(product.id, 0, 1);
       const result = useCartStore.getState();
       if (result.error) {
-        setFailure(cartErrorText(wishlistCopy.errors, result.errorCode, result.error));
+        notifyCartError(wishlistCopy.errors, result.errorCode, result.error);
       } else {
         setCartDrawerOpen(true);
       }
@@ -144,11 +142,6 @@ export function WishlistCard({ product, onRemove }: WishlistCardProps) {
         </div>
 
         <div className="mt-auto pt-2">{cartButton}</div>
-        {failure && (
-          <p role="alert" className="mt-1.5 text-[11px] font-medium text-brand-accent-strong">
-            {failure}
-          </p>
-        )}
       </div>
 
       <button

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { cartErrorText } from '@/lib/cart-error';
+import { describe, expect, it, vi } from 'vitest';
+import { cartErrorText, notifyCartError } from '@/lib/cart-error';
+import { toast } from 'sonner';
 import { en } from '@/i18n/en';
 
 const errors = en.cart.errors;
@@ -28,5 +29,20 @@ describe('cartErrorText', () => {
 
   it('still says something when the API sent no message', () => {
     expect(cartErrorText(errors, null, '')).toBe(errors.generic);
+  });
+});
+
+describe('notifyCartError', () => {
+  it('shows the refusal in a corner toast, reusing one id', () => {
+    const error = vi.spyOn(toast, 'error').mockImplementation(() => '' as never);
+
+    notifyCartError(errors, 'mixed_fulfillment', 'A cart holds one mode');
+
+    expect(error).toHaveBeenCalledWith(errors.mixedFulfillment, {
+      id: 'cart-refusal',
+      duration: 7000,
+    });
+
+    error.mockRestore();
   });
 });
