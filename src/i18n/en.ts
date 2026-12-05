@@ -753,6 +753,7 @@ export const en = {
       minQuantity: 'This product has a minimum order of sets — increase the quantity.',
       productNotFound: 'This product is no longer available.',
       notPurchasable: 'This product cannot be added to the cart.',
+      cartExpired: 'This cart has expired. Add the items again to continue.',
       generic: 'That item could not be added to the cart. Please try again.',
     },
   },

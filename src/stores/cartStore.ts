@@ -140,16 +140,14 @@ export const useCartStore = create<CartState & CartActions>((set, get) => ({
     try {
       const data = await apiAddToCart(productId, variationId, quantity, attributes);
 
-      // guest_token only appears in the FIRST add response for a new session.
-      // Never overwrite an existing token (subsequent adds omit guest_token).
-      if (
-        data.guest_token &&
-        typeof window !== 'undefined' &&
-        !localStorage.getItem('cart_token')
-      ) {
-        localStorage.setItem('cart_token', data.guest_token);
-        set({ guestToken: data.guest_token });
-      }
+      // The API layer stores any guest_token it receives — the first add for a
+      // new guest, and also the fresh one minted after an expired token — so
+      // the store only mirrors whatever is stored now. It is deliberately not
+      // "only if missing": that let an expired token linger and the next add
+      // served an empty cart under a token nobody read.
+      const storedToken =
+        typeof window !== 'undefined' ? localStorage.getItem('cart_token') : null;
+      if (storedToken) set({ guestToken: storedToken });
 
       set({ 
         items: data.items, 

@@ -26,6 +26,8 @@ export function cartErrorText(
       return copy.productNotFound;
     case 'not_purchasable':
       return copy.notPurchasable;
+    case 'cart_expired':
+      return copy.cartExpired;
     default:
       return fallback || copy.generic;
   }
@@ -39,6 +41,21 @@ export function cartErrorText(
  * wherever the shopper tries next. A corner toast says it without disturbing
  * the layout, and the fixed id keeps repeated attempts from stacking up.
  */
+/**
+ * A cart-level failure the store reported through `errorCode`.
+ *
+ * The update and remove paths set the store's error rather than returning a
+ * value, so their callers need one place that turns that into words.
+ */
+export function cartStoreErrorText(
+  copy: Dictionary['cart']['errors'],
+  error: string | null,
+  code: string | null,
+): string | null {
+  if ( ! error ) return null;
+  return cartErrorText( copy, code, error );
+}
+
 export function notifyCartError(
   copy: Dictionary['cart']['errors'],
   code: string | null,

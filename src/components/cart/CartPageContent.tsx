@@ -7,10 +7,12 @@ import { useDictionary } from '@/i18n/LocaleProvider';
 import { useCartStore } from '@/stores/cartStore';
 import { CartItemRow } from '@/components/cart/CartItemRow';
 import { CartSummary } from '@/components/cart/CartSummary';
+import { cartStoreErrorText } from '@/lib/cart-error';
 
 export function CartPageContent() {
   const copy = useDictionary().cart;
-  const { items, loading, error, fetchCart } = useCartStore();
+  const { items, loading, error, errorCode, fetchCart } = useCartStore();
+  const errorText = cartStoreErrorText(copy.errors, error, errorCode);
 
   useEffect(() => {
     // CartHydrator already fetches on layout mount. Only retry when nothing
@@ -25,9 +27,9 @@ export function CartPageContent() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* API error */}
-      {error && (
+      {errorText && (
         <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
-          {error}
+          {errorText}
         </div>
       )}
 
