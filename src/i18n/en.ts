@@ -812,6 +812,12 @@ export const en = {
       emptyCart: 'Your cart is empty. Please add items before checking out.',
       unknownGateway: 'Unknown payment method selected.',
       outOfStock: 'One or more items are out of stock. Please review your cart.',
+      productNotPurchasable:
+        'One or more items can no longer be bought — its price was removed. Remove it from the cart to continue.',
+      moqNotMet:
+        'One or more items are below their minimum order quantity. Adjust the quantities in the cart.',
+      mixedFulfillment:
+        'Your cart holds Ready Order and Pre-Order items together. Empty it and order one type at a time.',
       orderFailed: 'Failed to create your order. Please try again.',
       stripeNotLoaded: 'Stripe has not loaded. Please refresh the page.',
       cardElementMissing: 'Card element not found. Please refresh the page.',

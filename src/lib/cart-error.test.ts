@@ -54,3 +54,25 @@ describe('notifyCartError', () => {
     error.mockRestore();
   });
 });
+
+describe('the checkout refusals the cart rules can also send', () => {
+  // Checkout asks the same rules again, so these codes now arrive from two
+  // routes. A shopper on a Bengali page must read the reason in Bengali from
+  // either one.
+  it('explains a price that was retired after the item went into the cart', () => {
+    const text = cartErrorText(errors, 'product_not_purchasable', 'Not purchasable.');
+
+    expect(text).toBe(errors.notPurchasable);
+    expect(text).not.toBe('Not purchasable.');
+  });
+
+  it('explains a minimum raised after the item went in', () => {
+    expect(cartErrorText(errors, 'moq_not_met', 'Order at least 2 sets.')).toBe(errors.minQuantity);
+  });
+
+  it('explains a cart that drifted into two modes', () => {
+    expect(cartErrorText(errors, 'mixed_fulfillment', 'A cart holds one mode.')).toBe(
+      errors.mixedFulfillment,
+    );
+  });
+});

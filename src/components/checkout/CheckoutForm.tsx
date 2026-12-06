@@ -93,6 +93,9 @@ const API_ERROR_KEYS: Record<string, keyof ReturnType<typeof useDictionary>['che
   empty_cart: 'emptyCart',
   unknown_gateway: 'unknownGateway',
   out_of_stock: 'outOfStock',
+  product_not_purchasable: 'productNotPurchasable',
+  moq_not_met: 'moqNotMet',
+  mixed_fulfillment: 'mixedFulfillment',
   order_creation_failed: 'orderFailed',
   payment_failed: 'paymentFailed',
 };
