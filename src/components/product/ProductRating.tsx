@@ -1,11 +1,12 @@
-'use client';
-
 /**
  * The star row on a product card.
  *
  * Kept apart from the card because it is the only part of it that renders
  * geometry: five glyphs, a half star, and a count. The card is already at the
  * file-length limit, and this is the seam that reads as its own unit.
+ *
+ * No `'use client'`: it holds no state, effect or handler, so it renders on
+ * whichever side its parent does.
  */
 export function ProductRating({
   score = 4.5,

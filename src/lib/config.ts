@@ -18,6 +18,11 @@ export const config = {
   /** Grouped for display; Intl does not format phone numbers consistently across locales. */
   supportPhoneDisplay: process.env.NEXT_PUBLIC_SUPPORT_PHONE_DISPLAY ?? '+880 1841-654663',
   whatsappUrl: process.env.NEXT_PUBLIC_WHATSAPP_URL ?? 'https://wa.me/8801841654663',
+  /**
+   * Digits `wa.me` expects, from `NEXT_PUBLIC_WHATSAPP_NUMBER` when set, and
+   * otherwise parsed out of `whatsappUrl` so the shop keeps one number.
+   */
+  whatsappNumber: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? '').replace(/\D/g, ''),
   facebookUrl:
     process.env.NEXT_PUBLIC_FACEBOOK_URL ?? 'https://www.facebook.com/najifasshop/',
   instagramUrl:

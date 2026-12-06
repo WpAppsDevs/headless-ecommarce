@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readShippingSettings, formatRange, FALLBACK_SHIPPING } from './shipping';
+import { readShippingSettings, FALLBACK_SHIPPING } from './shipping';
 
 describe('readShippingSettings', () => {
   it('reads the shipping block out of a store-settings payload', () => {
@@ -38,12 +38,28 @@ describe('readShippingSettings', () => {
   });
 });
 
-describe('formatRange', () => {
-  it('shows one figure when both ends match', () => {
-    expect(formatRange(100, 100)).toBe('100');
+describe('readShippingSettings with a hostile payload', () => {
+  it('reads numbers given as strings rather than passing them to the formatter', () => {
+    const settings = readShippingSettings({
+      data: { shipping: { inside_base: '120', outside_base: 200, included_kg: '1.5' } },
+    });
+
+    expect(settings.inside_base).toBe(120);
+    expect(settings.outside_base).toBe(200);
+    expect(settings.included_kg).toBe(1.5);
   });
 
-  it('shows both ends when they differ', () => {
-    expect(formatRange(110, 170)).toBe('110–170');
+  it('keeps the fallback for a field that is not a number at all', () => {
+    const settings = readShippingSettings({
+      data: { shipping: { inside_base: 'free', outside_base: null, preorder_per_kg: {} } },
+    });
+
+    expect(settings.inside_base).toBe(FALLBACK_SHIPPING.inside_base);
+    expect(settings.outside_base).toBe(FALLBACK_SHIPPING.outside_base);
+    expect(settings.preorder_per_kg).toBe(FALLBACK_SHIPPING.preorder_per_kg);
+  });
+
+  it('ignores a payload whose block is not an object', () => {
+    expect(readShippingSettings({ data: { shipping: 'none' } })).toEqual(FALLBACK_SHIPPING);
   });
 });

@@ -18,7 +18,7 @@
 | `/order-confirmation/[id]` | `src/app/(storefront)/order-confirmation/[id]/page.tsx` | Client | Public (assumes checkout context) |
 | `/track-order` | `src/app/(storefront)/track-order/page.tsx` | Client | Public, richer when signed in |
 | `/wishlist` | `src/app/(storefront)/(shop)/wishlist/page.tsx` | Server redirect | Public |
-| `/shipping` | `src/app/(storefront)/shipping/page.tsx` | Static | Public |
+| `/shipping` | `src/app/(storefront)/shipping/page.tsx` | Server, `revalidate = 3600` | Public |
 | `/returns` | `src/app/(storefront)/returns/page.tsx` | Static | Public |
 | `/privacy-policy` | `src/app/(storefront)/privacy-policy/page.tsx` | Static | Public |
 | `/terms` | `src/app/(storefront)/terms/page.tsx` | Static | Public |
@@ -112,7 +112,7 @@ Pagination is a full navigation. Client-side filter state resets when the page c
 
 `CartHydrator` fetches on layout mount. `CartPageContent` retries only when the store has no items, no `lastFetchedAt`, and no request in flight, so opening `/cart` does not duplicate the GET.
 
-Coupons, free shipping, and cart expiry are not implemented. Their UI was removed instead of leaving controls that do nothing. `CartSummary` reads the store's shipping methods and shows the same prices checkout uses; the customer picks a method at checkout.
+Coupons are not implemented; their UI was removed instead of leaving controls that do nothing. Shipping is not a method the customer picks: the shop has one rate for inside and one for outside its district, and the cart shows a range until checkout knows the address (`POST /cart/shipping-quote`). A Pre-order's freight is charged later, once the goods arrive and are weighed.
 
 ## Checkout
 
@@ -129,7 +129,7 @@ Coupons, free shipping, and cart expiry are not implemented. Their UI was remove
 - loads countries and states from `getCountries()`,
 - defaults the gateway to BACS,
 - copies billing into shipping when "same as billing" is checked,
-- uses the store's shipping methods, defaulting to the first one,
+- shows the delivery charge the server quotes for the address, never a method the customer picks,
 - re-fetches the cart immediately before placing the order,
 - for Stripe, creates a PaymentMethod through `StripeForm` and sends its ID,
 - races the order request against a 30-second timeout,

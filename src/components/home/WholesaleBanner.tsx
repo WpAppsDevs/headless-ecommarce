@@ -49,7 +49,7 @@ export async function WholesaleBanner() {
             {/* CTAs */}
             <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
               <Link
-                href="/products?tag=catalog"
+                href="/products?type=catalog"
                 className="inline-flex items-center gap-2 rounded-full bg-brand-accent-strong px-7 py-3 text-sm font-semibold text-white ring-1 ring-brand-accent/30 transition hover:bg-brand-accent-strong-hover"
               >
                 {copy.catalogCta} <ArrowRight className="h-4 w-4" strokeWidth={2} />

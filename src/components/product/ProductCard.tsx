@@ -55,7 +55,8 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const priceVisible = isPriceVisible(product);
   const pieces = setSize(product);
   const minimum = minQuantity(product);
-  const whatsappHref = isCatalog(product) && !priceVisible ? whatsappPriceLink(product) : null;
+  const whatsappHref =
+    isCatalog(product) && !priceVisible ? whatsappPriceLink(product, { locale }) : null;
 
   const discount =
     isOnSale && product.regular_price

@@ -15,6 +15,14 @@ describe('cartErrorText', () => {
 
   });
 
+  it('translates the refusal the plugin actually sends for a priceless catalog', () => {
+    // The plugin names it `product_not_purchasable`; matching only the short
+    // form left the API's English sentence on a Bengali page.
+    expect(cartErrorText(errors, 'product_not_purchasable', 'WooCommerce will not sell it')).toBe(
+      errors.notPurchasable,
+    );
+  });
+
   it('names a sold-out item instead of leaving the API sentence', () => {
     expect(cartErrorText(errors, 'out_of_stock', 'Out of stock.')).toBe(errors.outOfStock);
   });

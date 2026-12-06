@@ -24,6 +24,9 @@ export function cartErrorText(
       return copy.minQuantity;
     case 'product_not_found':
       return copy.productNotFound;
+    // The plugin's code is `product_not_purchasable`; the short form is kept
+    // because a cached storefront may still answer with it.
+    case 'product_not_purchasable':
     case 'not_purchasable':
       return copy.notPurchasable;
     case 'cart_expired':

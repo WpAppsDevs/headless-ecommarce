@@ -85,7 +85,7 @@ onSubmit
       other → generic message
 ```
 
-`placeOrder` sends shipping only when it differs from billing. It always sends the selected shipping method and cost. WordPress owns the final total.
+`placeOrder` sends shipping only when it differs from billing. It sends no shipping method or cost: the shop prices the delivery from its own settings and the address, and WordPress owns the final total. `POST /cart/shipping-quote` exists only to show the figure earlier.
 
 Error mapping:
 

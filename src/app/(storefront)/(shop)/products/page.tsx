@@ -1,14 +1,10 @@
 import { redirect } from 'next/navigation';
-import { getAllProducts, getProducts } from '@/lib/api/products';
+import { getProducts } from '@/lib/api/products';
 import { getProductFilters } from '@/lib/api/filters';
 import { ShopClient } from '@/components/shop/ShopClient';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { BreadcrumbItem } from '@/components/ui/PageHeader';
-import {
-  selectPreOrderPage,
-  selectReadyOrderPage,
-  shouldShowReadyStockFallback,
-} from '@/lib/ready-stock-page';
+import { shouldShowReadyStockFallback } from '@/lib/ready-stock-page';
 import { legacyTagFulfillment } from '@/lib/legacy-filters';
 import { getDictionary } from '@/i18n/get-dictionary';
 import { getLocale } from '@/i18n/server';
@@ -57,32 +53,22 @@ export default async function ProductsPage({ searchParams }: PageProps) {
     redirect(`/products?${next.toString()}`);
   }
 
-  // Both availability collections are fetched in one pass and paginated here.
-  //
-  // A Ready Order product can be sold out and still published, so the server
-  // would page over products the storefront is about to drop. And while the
-  // fulfilment migration has not run, every product's `fulfillment_type` is
-  // still null, which the API filter cannot match; the helpers read the legacy
-  // tags then, so the collection stays complete through the transition.
-  const isAvailabilityCollection =
-    fulfillment === 'ready-order' || fulfillment === 'pre-order';
-
-  const productRequest = isAvailabilityCollection
-    ? getAllProducts({ category, search, tag, brand, productType }).then((products) =>
-        fulfillment === 'ready-order'
-          ? selectReadyOrderPage(products, page, PAGE_SIZE)
-          : selectPreOrderPage(products, page, PAGE_SIZE),
-      )
-    : getProducts({
-        page,
-        per_page: PAGE_SIZE,
-        category,
-        search,
-        tag,
-        brand,
-        fulfillment,
-        productType,
-      });
+  // Both availability collections are filtered and paginated by the server:
+  // `?fulfillment=` matches the `fulfillment_type` taxonomy, and an unclassified
+  // product counts as Pre-order there, which is the plugin's own default rule.
+  // Ready Order asks for `instock` too — a sold-out product is published and
+  // `ready-order`, but belongs on no collection page.
+  const productRequest = getProducts({
+    page,
+    per_page: PAGE_SIZE,
+    category,
+    search,
+    tag,
+    brand,
+    fulfillment,
+    productType,
+    stockStatus: fulfillment === 'ready-order' ? 'instock' : undefined,
+  });
 
   const [result, filters] = await Promise.all([
     productRequest.catch(

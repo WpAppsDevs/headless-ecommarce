@@ -109,6 +109,11 @@ export interface Product {
   fulfillment_type?: 'ready-order' | 'pre-order' | null;
   /** False when the product has no price to show (priced-less pre-order catalog). */
   price_visible?: boolean;
+  /**
+   * Whether WooCommerce will let the product into the cart at all. The server
+   * decides, so a storefront cannot disagree with what the cart then refuses.
+   */
+  purchasable?: boolean;
   /** Pieces in one set, catalog only. */
   set_size?: number | null;
   /** Minimum sets per order, catalog only. */
@@ -234,12 +239,24 @@ export interface ProductsQuery {
   fulfillment?: string;
   /** `simple`, `variable` or `catalog` */
   productType?: string;
+  /** `instock`, `outofstock` or `onbackorder`; the Ready Order collection asks for `instock`. */
+  stockStatus?: string;
 }
 
 export type ProductCollectionQuery = Omit<ProductsQuery, 'page' | 'per_page'>;
 
 export async function getProducts(params: ProductsQuery): Promise<{ items: Product[]; meta: PaginationMeta }> {
-  const { page = 1, per_page = 12, category, brand, tag, search, fulfillment, productType } = params;
+  const {
+    page = 1,
+    per_page = 12,
+    category,
+    brand,
+    tag,
+    search,
+    fulfillment,
+    productType,
+    stockStatus,
+  } = params;
   const qs = new URLSearchParams({
     page: String(page),
     per_page: String(Math.min(per_page, MAX_PER_PAGE)),
@@ -249,6 +266,7 @@ export async function getProducts(params: ProductsQuery): Promise<{ items: Produ
     ...(search ? { search } : {}),
     ...(fulfillment ? { fulfillment } : {}),
     ...(productType ? { type: productType } : {}),
+    ...(stockStatus ? { stock_status: stockStatus } : {}),
   });
   const json = await wpFetch<{ success: boolean; data: Product[]; meta: PaginationMeta }>(
     `${base()}/products?${qs}`,

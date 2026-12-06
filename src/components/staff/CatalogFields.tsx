@@ -90,7 +90,7 @@ export function CatalogFields({ form, options, pdf, onPdfChange }: CatalogFields
       <div className="space-y-2">
         <Label htmlFor="catalog-pdf">{copy.catalogPdfLabel}</Label>
         <p className="text-xs text-brand-text-muted">
-          {copy.catalogPdfHint} · PDF, {options.catalog.maxPdfMb} MB
+          {copy.catalogPdfHint} · {copy.catalogPdfMeta.replace('{size}', String(options.catalog.maxPdfMb))}
         </p>
 
         {pdf ? (

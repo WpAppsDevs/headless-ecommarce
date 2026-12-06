@@ -22,7 +22,7 @@ export function AvailabilityBadge({
         badge === 'pre-order'
           ? 'bg-brand-preorder'
           : badge === 'in-stock'
-            ? 'bg-emerald-700'
+            ? 'bg-brand-stock'
             : 'bg-brand-text',
         className,
       )}

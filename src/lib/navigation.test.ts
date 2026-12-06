@@ -13,7 +13,7 @@ describe('isNavLinkActive', () => {
     ['ready stock with pagination', '/products', 'fulfillment=ready-order&page=2', '/products?fulfillment=ready-order', true],
     ['ready stock is not pre-order', '/products', 'fulfillment=pre-order', '/products?fulfillment=ready-order', false],
     ['pre-order', '/products', 'tag=pre-order', '/products?tag=pre-order', true],
-    ['catalog', '/products', 'tag=catalog', '/products?tag=catalog', true],
+    ['catalog', '/products', 'type=catalog', '/products?type=catalog', true],
     ['a collection link needs its filter', '/products', '', '/products?fulfillment=ready-order', false],
     ['a product detail is not a collection', '/products/a12', 'fulfillment=ready-order', '/products?fulfillment=ready-order', false],
     ['all products is not active on a collection', '/products', 'fulfillment=ready-order', '/products', false],

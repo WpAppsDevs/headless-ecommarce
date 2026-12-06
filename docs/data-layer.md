@@ -80,14 +80,15 @@ Raw API images may use `src` or `url`. Always run them through `normalizeImage()
 - All four operations (`add`, `get`, `update`, `remove`) use `apiClient`.
 - The guest JWT is read from `localStorage['cart_token']` and passed as `token`. For a signed-in user there is no guest token, so `apiClient` falls back to the access token.
 - `add` accepts an attribute map and serializes it as `{ attributes: {...} }` in `meta`.
-- `getShippingMethods(cartData)` returns API shipping methods when present and the hardcoded trio (`free_shipping`, `local_pickup`, `flat_rate`) otherwise.
+- `apiShippingQuote(state)` asks `POST /cart/shipping-quote` for the exact figure a district's shipment will cost. It is display only: the order recalculates the charge on the server, so a stale page cannot set a price.
+- The reply's `guest_token` is stored by a `withGuestToken` wrapper. A dead guest token (a month-old one, `jwt_expired` or `session_expired`) is dropped and the call is made once more as a fresh guest; `update` and `remove` refuse instead of retrying, because a new cart cannot hold the line they were asked to change.
 - Types are string-heavy (`quantity`, `price`, IDs) because that is what the API returns.
 
 ### `checkout.ts`
 
 - `getUser()` and `placeOrder()` use `/api/auth/me` and `/api/checkout` in the browser; on the server they use `apiClient`.
 - `getCountries()` calls `wpadhlwrapi/v1/countries` directly.
-- `placeOrder` sends `gateway`, optional `payment_data`, billing, optional shipping, shipping method, and shipping cost.
+- `placeOrder` sends `gateway`, optional `payment_data`, billing and optional shipping. There is no shipping method or cost in the payload: the server prices the delivery from the shop's own rate and the address. Both arguments are still declared by the plugin for compatibility, and ignored.
 
 ### `orders.ts`
 
@@ -153,7 +154,8 @@ Raw API images may use `src` or `url`. Always run them through `normalizeImage()
 | `GET /api/auth/me` | `api/user` | Requires an `Authorization` header. |
 | `POST /api/auth/forgot-password` | `api/auth/forgot-password` | Pure proxy. |
 | `POST /api/auth/reset-password` | `api/auth/reset-password` | Pure proxy. |
-| `POST /api/checkout` | `api/checkout` | Requires a token; forwards the body. |
+| `POST /api/checkout` | `api/checkout` | Requires a token; forwards the body. The body carries no shipping method or cost — the server prices delivery. |
+| `POST /api/revalidate` | none | The plugin's on-demand revalidation for product pages and lists. Requires `x-revalidate-secret` to match `REVALIDATE_SECRET`; answers 503 `not_configured` when the secret is unset, so the one-minute cache simply stands. |
 | `PUT /api/account/profile` | `api/user` | Requires a token; forwards the body to the plugin's profile update. |
 | `GET /api/account/orders` | `api/orders` | Requires a token; filters drafts; repairs pagination. |
 | `GET/POST /api/wishlist` | `api/wishlist` | Requires a token for meaningful results; forwards query. |

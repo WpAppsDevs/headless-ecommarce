@@ -52,7 +52,10 @@ function defaultsFrom(product?: StaffProduct): StaffProductFormValues {
     stockStatus: product?.stockStatus === 'outofstock' ? 'outofstock' : 'instock',
     categoryIds: product?.categories.map((term) => term.id) ?? [],
     brandIds: product?.brands.map((term) => term.id) ?? [],
-    availability: product?.availability === 'pre-order' ? 'pre-order' : 'ready-order',
+    // An unclassified product is treated as Pre-order, which is the plugin's
+    // own default (`FulfillmentType::DEFAULT_MODE`). Defaulting it to Ready
+    // Order meant opening a legacy product and saving flipped its mode.
+    availability: product?.availability === 'ready-order' ? 'ready-order' : 'pre-order',
     productType: product?.productType === 'catalog' ? 'catalog' : 'simple',
     setSize: product?.setSize ? String(product.setSize) : '',
     moq: product?.moq ? String(product.moq) : '',

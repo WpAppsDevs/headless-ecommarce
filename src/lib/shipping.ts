@@ -77,19 +77,50 @@ export const FALLBACK_SHIPPING: ShippingSettings = {
   weight_unit: 'kg',
 };
 
-/** Pull the shipping block out of a store-settings payload. */
+/**
+ * Pull the shipping block out of a store-settings payload.
+ *
+ * The payload is untrusted, so every number is read as a number and every
+ * string as a string: a JSON `"90"` reaching `formatTaka` printed `৳NaN`, which
+ * is worse than the fallback. A field the API leaves out keeps the fallback, so
+ * a partial payload never quotes nothing.
+ */
 export function readShippingSettings(payload: unknown): ShippingSettings {
-  const shipping = (payload as { data?: { shipping?: Partial<ShippingSettings> } })?.data?.shipping;
+  const block = (payload as { data?: { shipping?: unknown } } | null)?.data?.shipping;
 
-  if (!shipping) return FALLBACK_SHIPPING;
+  if (!block || typeof block !== 'object') return FALLBACK_SHIPPING;
+
+  const shipping = block as Record<string, unknown>;
+
+  const num = (key: keyof ShippingSettings, fallback: number): number => {
+    const raw = shipping[key];
+
+    // `Number(null)` and `Number('')` are both 0, which would quote free
+    // shipping for a field the API simply did not fill in.
+    if (raw === null || raw === undefined || raw === '') return fallback;
+
+    const value = Number(raw);
+
+    return Number.isFinite(value) ? value : fallback;
+  };
+
+  const str = (key: keyof ShippingSettings, fallback: string): string => {
+    const value = shipping[key];
+
+    return typeof value === 'string' && value !== '' ? value : fallback;
+  };
 
   return {
-    ...FALLBACK_SHIPPING,
-    ...shipping,
+    shop_district: str('shop_district', FALLBACK_SHIPPING.shop_district),
+    shop_district_name: str('shop_district_name', FALLBACK_SHIPPING.shop_district_name),
+    inside_base: num('inside_base', FALLBACK_SHIPPING.inside_base),
+    outside_base: num('outside_base', FALLBACK_SHIPPING.outside_base),
+    extra_kg_charge: num('extra_kg_charge', FALLBACK_SHIPPING.extra_kg_charge),
+    included_kg: num('included_kg', FALLBACK_SHIPPING.included_kg),
+    preorder_per_kg: num('preorder_per_kg', FALLBACK_SHIPPING.preorder_per_kg),
+    weight_fallback_kg: num('weight_fallback_kg', FALLBACK_SHIPPING.weight_fallback_kg),
+    weight_unit: str('weight_unit', FALLBACK_SHIPPING.weight_unit),
   };
 }
 
-/** `৳110–170` for a range, or a single figure when both ends match. */
-export function formatRange(from: number, to: number): string {
-  return from === to ? String(from) : `${from}–${to}`;
-}
+
