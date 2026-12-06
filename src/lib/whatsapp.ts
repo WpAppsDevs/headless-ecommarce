@@ -10,23 +10,22 @@ import { config } from '@/lib/config';
  */
 export function whatsappPriceLink(
   product: { name: string; slug: string },
-  options: { siteUrl?: string } = {},
+  options: { siteUrl?: string; locale?: 'en' | 'bn' } = {},
 ): string {
   const number = whatsappNumber();
   const site = (options.siteUrl ?? siteOrigin()).replace(/\/$/, '');
   const url = `${site}/products/${product.slug}`;
-  const text = `হ্যালো, এই প্রোডাক্টটির দাম জানতে চাই:\n${product.name}\n${url}`;
+  const greeting =
+    options.locale === 'en'
+      ? `Hello, I would like to know the price of this product:\n${product.name}\n${url}`
+      : `হ্যালো, এই প্রোডাক্টটির দাম জানতে চাই:\n${product.name}\n${url}`;
 
-  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${number}?text=${encodeURIComponent(greeting)}`;
 }
 
 /** The bare digits `wa.me` expects, without a plus or spaces. */
 export function whatsappNumber(): string {
-  const fromUrl = config.whatsappUrl.match(/wa\.me\/(\d+)/)?.[1];
-
-  if (fromUrl) return fromUrl;
-
-  return config.supportPhone.replace(/\D/g, '');
+  return config.whatsappNumber || config.supportPhone.replace(/\D/g, '');
 }
 
 /**

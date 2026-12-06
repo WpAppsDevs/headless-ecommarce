@@ -181,3 +181,24 @@ describe('product availability', () => {
     expect(catalogPdf(simple)).toBeNull();
   });
 });
+
+describe("the server's purchasable", () => {
+  it('wins over the storefront re-deriving it', () => {
+    // A priced-less pre-order catalog: the plugin's `is_purchasable()` says no.
+    const pricedless = product({
+      type: 'catalog',
+      fulfillment_type: 'pre-order',
+      price: null,
+      price_visible: false,
+      purchasable: false,
+    });
+
+    expect(isPurchasable(pricedless)).toBe(false);
+
+    const saleable = product({ purchasable: true, stock_status: 'outofstock' });
+
+    // Stock says sold out, yet the server sells it: the server is what the cart
+    // will honour, so the page must not disagree.
+    expect(isPurchasable(saleable)).toBe(true);
+  });
+});

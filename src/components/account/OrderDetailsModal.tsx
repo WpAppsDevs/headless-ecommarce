@@ -94,9 +94,9 @@ export function OrderDetailsModal({ order, onClose }: OrderDetailsModalProps) {
   const shippingCost = Number(order.shipping_total ?? 0);
   const subtotalMrp  = total + discount - shippingCost;
   // A Pre-order ships at ৳0 and the freight is added once the goods are weighed.
-  const shippingDeferred = (order.shipping_lines ?? []).some(
-    (line) => Number(line.total) === 0 && /charged once|পরে হিসাব/i.test(line.method_title),
-  );
+  // The API says so with a flag; `method_title` is translated, so matching its
+  // words worked only on the English page.
+  const shippingDeferred = (order.shipping_lines ?? []).some((line) => line.deferred === true);
   const fmt          = useFormatPrice();
 
   const panelRef = useDialogFocus<HTMLDivElement>(onClose);

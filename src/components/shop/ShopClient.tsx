@@ -55,14 +55,15 @@ export function ShopClient({
   const copy = useDictionary().shop;
 
   const priceRange = useMemo<[number, number]>(() => {
-    if (!initialProducts.length) return [0, 9999];
     // A priced-less catalog has no figure to sort or filter by; it sorts last.
     const prices = initialProducts
       .map((p) => parseFloat(p.price ?? '') || 0)
       .filter((price) => price > 0);
+
+    // All priced-less: `Math.min(...[])` is Infinity, an unusable slider min.
+    if (!prices.length) return [0, 9999];
     return [Math.floor(Math.min(...prices)), Math.ceil(Math.max(...prices))];
   }, [initialProducts]);
-
   const derivedCategories = useMemo(() => {
     const seen = new Set<number>();
     const result: Array<{ id: number; name: string; slug: string; count?: number }> = [];

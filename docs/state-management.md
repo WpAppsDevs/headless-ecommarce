@@ -32,17 +32,17 @@ The end-to-end sequence for login, hydration, refresh failure, and logout lives 
 
 ## `cartStore`
 
-State: `items`, `cartToken`, `guestToken`, `shippingMethods`, `chosenShippingMethod`, `loading`, `error`, `cartDrawerOpen`, `lastFetchedAt`.
+State: `items`, `cartToken`, `guestToken`, `shipping` (a range), `loading`, `error`, `errorCode`, `cartDrawerOpen`, `lastFetchedAt`, `hydrated`.
 
-`fetchCart()` loads the cart and also refreshes shipping methods. It returns early while another fetch is in flight, so the layout hydrator and cart page do not duplicate the request. A successful fetch records `lastFetchedAt`.
+`fetchCart()` loads the cart and its shipping *range* — what a shipment could cost, since a cart carries no address; checkout asks for the exact figure with `POST /cart/shipping-quote`. It returns early while another fetch is in flight, so the layout hydrator and cart page do not duplicate the request. A successful fetch records `lastFetchedAt` and sets `hydrated`.
 
-`addItem` is optimistic: it appends a `temp-<timestamp>` item, calls the API, replaces the list with the server response, and removes the placeholder on failure. On the first guest add it saves `data.guest_token` to `localStorage['cart_token']` without overwriting an existing token. The full sequence is in [flows/cart-and-checkout.md](flows/cart-and-checkout.md).
+`addItem` is optimistic: it appends a `temp-<timestamp>` item, calls the API, replaces the list with the server response, and removes the placeholder on failure. The guest token is owned by `src/lib/api/cart.ts`, which stores every `guest_token` a reply carries — including the fresh one minted after an expired token — so the store only mirrors what is stored. The full sequence is in [flows/cart-and-checkout.md](flows/cart-and-checkout.md).
 
 `updateItem` and `removeItem` are not optimistic. They set `loading`, call the API, and replace the list.
 
 `clearGuestToken()` removes the localStorage key and nulls state. `clearCart()` resets items and shipping but leaves `guestToken`; callers use `clearGuestToken()` when they mean both.
 
-`toErrorMsg()` maps `out_of_stock` to "This item is out of stock" and otherwise uses the API message.
+`cartErrorText()` in `src/lib/cart-error.ts` maps the codes we know to the page's language and otherwise falls back to the API message. `notifyCartError()` shows that sentence as a corner toast, and `cartStoreErrorText()` does the same for a failure the store reports through `errorCode` (the update and remove paths set state instead of throwing).
 
 The store does not throw on a failed add. Components check `useCartStore.getState().error` after awaiting `addItem()`. That is why `VariationSelector` reads the store after the call instead of catching an exception.
 

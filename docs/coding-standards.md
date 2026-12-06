@@ -146,7 +146,7 @@ throw new ApiError('out_of_stock', 'This item is out of stock');
 - The Mailchimp key stays in the route handler.
 - Keep WordPress admin tokens and refresh tokens server-side.
 - Order lookup requires email plus optional ID, or a token. Keep the email in guest lookups.
-- Treat client-computed totals as display-only. The checkout sends the selected method and cost for convenience; WordPress owns the final amount.
+- Treat client-computed totals as display-only, and send none of them: the checkout posts `gateway`, billing and shipping, and the server prices delivery from the shop's own rate. `POST /cart/shipping-quote` is for showing the figure, never for authority.
 - Keep display-only features read-only against WordPress records.
 
 ## Tests

@@ -98,6 +98,10 @@ export function catalogPdf(product: Product): CatalogPdf | null {
  * except a catalog with no price, which WooCommerce itself will not sell.
  */
 export function isPurchasable(product: Product): boolean {
+  // The server's answer wins: it is the one the cart enforces. The rules below
+  // are the same ones, kept for a page cached before 1.9.0 sent the field.
+  if (typeof product.purchasable === 'boolean') return product.purchasable;
+
   if (isCatalog(product) && !isPriceVisible(product)) return false;
   if (isPreOrder(product)) return true;
 

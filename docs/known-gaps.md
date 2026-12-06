@@ -118,9 +118,9 @@ The root `CodeDocs.md` predates this documentation set. It carries a legacy bann
 
 ## 11. Catalog collection is empty by decision
 
-The Catalog / Wholesale navigation item and the home catalog links point at `/products?tag=catalog`, which currently returns no products. A product decision kept the links in place rather than removing them, so the destination remains a dead end until catalog products are tagged.
+The Catalog / Wholesale navigation item and the home catalog links point at `/products?type=catalog`. Since 1.9.0 a catalog is a product *type*, so the filter works; the destination is still empty until products are created as `catalog` rather than tagged.
 
-Closing this means tagging wholesale/catalog products with `catalog`, or pointing the links at a catalog asset once one exists. The navigation, hero, and wholesale section already treat catalog as a first-class purchase type, so the data is the only missing piece.
+Closing this means creating the wholesale sets as catalog products in wp-admin, or pointing the links at a catalog asset once one exists. The navigation, hero, and wholesale section already treat catalog as a first-class purchase type, so the data is the only missing piece.
 
 - Where: `src/components/layout/Header.tsx`, `src/components/home/CategoryGrid.tsx`, `src/components/home/WholesaleBanner.tsx`, `src/components/home/HeroSlider.tsx`, WordPress.
 - Impact: high for wholesale buyers.

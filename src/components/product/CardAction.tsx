@@ -46,7 +46,7 @@ export function CardAction({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={copy.askPriceAria.replace('{name}', productName)}
-        className={cn(BASE_CLASS, 'bg-emerald-700 hover:bg-emerald-800')}
+        className={cn(BASE_CLASS, 'bg-brand-whatsapp hover:bg-brand-whatsapp/90')}
       >
         <MessageCircle className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
         <span className="truncate">{copy.askPriceShort}</span>

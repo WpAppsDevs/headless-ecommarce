@@ -66,9 +66,9 @@ export interface Order {
   discount_total?: string;
   shipping_total?: string;
   /**
-   * Every shipping line on the order. A Pre-order carries a line at ৳0 reading
-   * "charged once the goods arrive": the freight is added after they are
-   * weighed, so the reader must see that it is still owed.
+   * Every shipping line on the order. A Pre-order carries a line at ৳0 whose
+   * `deferred` is true: the freight is added after the goods are weighed, so
+   * the reader must see that it is still owed.
    */
   shipping_lines?: OrderShippingLine[];
   refunds?: OrderRefund[];
@@ -80,6 +80,11 @@ export interface OrderShippingLine {
   method_id: string;
   total: string;
   total_tax: string;
+  /**
+   * A Pre-order's line: ৳0 until the goods arrive and are weighed, then the
+   * freight replaces it. Read this, never `method_title`, which is translated.
+   */
+  deferred?: boolean;
 }
 
 export interface OrdersMeta {

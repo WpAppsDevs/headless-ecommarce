@@ -946,6 +946,7 @@ export const bn: Dictionary = {
       moqHint: 'খালি রাখলে ১ সেট।',
       catalogPdfLabel: 'ক্যাটালগ PDF',
       catalogPdfHint: 'ঐচ্ছিক। গ্রাহক প্রোডাক্ট পাতায় ডাউনলোড করতে পারবে।',
+      catalogPdfMeta: 'PDF, সর্বোচ্চ {size} MB',
       catalogPdfChoose: 'PDF বাছুন',
       catalogPdfRemove: 'সরান',
       catalogPdfEmpty: 'কোনো PDF নেই।',

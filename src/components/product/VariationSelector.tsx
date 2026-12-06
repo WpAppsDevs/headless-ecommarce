@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Loader2, ShoppingCart, CheckCircle2, MessageCircle, Minus, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useDictionary } from '@/i18n/LocaleProvider';
+import { useDictionary, useLocale } from '@/i18n/LocaleProvider';
 import { interpolate } from '@/i18n/interpolate';
 import { notifyCartError } from '@/lib/cart-error';
 import { useCartStore } from '@/stores/cartStore';
@@ -110,6 +110,7 @@ function QuantityStepper({
 
 export function VariationSelector({ product }: { product: Product }) {
   const copy = useDictionary().productDetail;
+  const locale = useLocale();
   const variations = useMemo(() => asVariationObjects(product.variations), [product.variations]);
   const isSimple = product.type === 'simple' || variations.length === 0;
   const badge = getProductBadge(product);
@@ -120,7 +121,8 @@ export function VariationSelector({ product }: { product: Product }) {
   const minimum = minQuantity(product);
   const pdf = catalogPdf(product);
   // A catalog with no price cannot be sold yet: the enquiry is the only action.
-  const whatsappHref = isCatalog(product) && !priceVisible ? whatsappPriceLink(product) : null;
+  const whatsappHref =
+    isCatalog(product) && !priceVisible ? whatsappPriceLink(product, { locale }) : null;
 
   const addItem = useCartStore((s) => s.addItem);
   const loading = useCartStore((s) => s.loading);
@@ -382,7 +384,7 @@ export function VariationSelector({ product }: { product: Product }) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={copy.askPriceAria.replace('{name}', product.name)}
-              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[8px] bg-emerald-700 px-4 font-serif text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[8px] bg-brand-whatsapp px-4 font-serif text-sm font-semibold text-white transition-colors hover:bg-brand-whatsapp/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-whatsapp"
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
               {copy.askPrice}
@@ -395,7 +397,7 @@ export function VariationSelector({ product }: { product: Product }) {
             className={cn(
               'flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[8px] px-4 font-serif text-sm font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent-strong disabled:cursor-not-allowed',
               added
-                ? 'bg-emerald-700 hover:bg-emerald-800'
+                ? 'bg-brand-stock hover:bg-brand-stock/90'
                 : unavailable
                 ? 'bg-brand-border text-brand-text-muted'
                 : 'bg-brand-accent-strong hover:bg-brand-accent-strong-hover',
@@ -459,7 +461,7 @@ export function VariationSelector({ product }: { product: Product }) {
             className={cn(
               'flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[8px] px-4 font-serif text-sm font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent-strong disabled:cursor-not-allowed',
               added
-                ? 'bg-emerald-700'
+                ? 'bg-brand-stock'
                 : unavailable
                 ? 'bg-brand-border text-brand-text-muted'
                 : 'bg-brand-accent-strong hover:bg-brand-accent-strong-hover',

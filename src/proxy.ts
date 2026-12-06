@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { legacyTagFulfillment } from '@/lib/legacy-filters';
+import { legacyTagFulfillment, legacyTagProductType } from '@/lib/legacy-filters';
 
 /**
  * Lightweight route guard for pages that need a session.
@@ -20,12 +20,16 @@ export function proxy(request: NextRequest) {
   // availability links built before 1.9.0. A 301 keeps the old URL's ranking
   // and gets the visitor to the page without a round trip through HTML.
   if (pathname === '/products') {
-    const fulfillment = legacyTagFulfillment(request.nextUrl.searchParams.get('tag'));
+    const legacyTag = request.nextUrl.searchParams.get('tag');
+    const fulfillment = legacyTagFulfillment(legacyTag);
+    const productType = legacyTagProductType(legacyTag);
 
-    if (fulfillment) {
+    if (fulfillment || productType) {
       const url = request.nextUrl.clone();
       url.searchParams.delete('tag');
-      url.searchParams.set('fulfillment', fulfillment);
+
+      if (fulfillment) url.searchParams.set('fulfillment', fulfillment);
+      if (productType) url.searchParams.set('type', productType);
 
       return NextResponse.redirect(url, 301);
     }

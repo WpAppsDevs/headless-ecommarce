@@ -946,6 +946,7 @@ export const en = {
       moqHint: 'Leave empty for one set.',
       catalogPdfLabel: 'Catalog PDF',
       catalogPdfHint: 'Optional. Customers can download it from the product page.',
+      catalogPdfMeta: 'PDF, up to {size} MB',
       catalogPdfChoose: 'Choose PDF',
       catalogPdfRemove: 'Remove',
       catalogPdfEmpty: 'No PDF yet.',
