@@ -95,8 +95,13 @@ Error mapping:
 | `empty_cart` | Cart is empty |
 | `unknown_gateway` | Unknown payment method |
 | `out_of_stock` | One or more items are out of stock |
+| `product_not_purchasable` | A price was retired after the item went into the cart — remove it |
+| `moq_not_met` | A minimum order quantity changed since the item went in — adjust the cart |
+| `mixed_fulfillment` | The cart drifted into two fulfilment modes — empty it |
 | `order_creation_failed` | Failed to create the order |
 | `payment_failed` | Card declined |
+
+Checkout asks the cart rules again before it writes an order, so a cart built when a product was saleable can be refused at the end. The three rows above are the refusals it can add; the plugin returns them in the same flat body the cart uses.
 
 Validation failures do not reach the API. `onError` builds a "Missing: …" sentence from a label map, so the user sees which fields are empty instead of a silent no-op.
 
